@@ -965,8 +965,12 @@
     const aspect = aspectCache.get(item?.id);
     const pictureW = aspect ? Math.min(1, 1.25 * aspect) : 1;
     const pictureH = aspect ? Math.min(1.25, 1 / aspect) : 1.25;
+    // Instagram may provide a square *cropped preview* of a portrait carousel.
+    // Never use those explicitly cropped covers to trim the real embed.
+    let croppedCover = false;
+    try { const t = new URL(item?.thumbnail_url || ""); croppedCover = /(?:^|[_,])c\d+\.\d+\.\d+\.\d+/i.test(t.searchParams.get("stp") || ""); } catch {}
     const G = kind === "reel" ? { top: base.top + (1.25 - pictureH) / 2, w: pictureW, h: pictureH }
-      : { top: base.top, w: 1, h: aspect ? Math.min(1.75, Math.max(0.5, 1 / aspect)) : base.h };
+      : { top: base.top, w: 1, h: croppedCover ? 1.25 : aspect ? Math.min(1.75, Math.max(0.5, 1 / aspect)) : base.h };
     const adj = (prefs.igAdjust && prefs.igAdjust[kind]) || { zoom: 1, dy: 0 };
     const Wi = IG_RENDER_W, Hi = Wi * 2;   // 2:1 reproduces the measured page proportions
     const Vw = G.w * Wi, Vh = G.h * Wi;
