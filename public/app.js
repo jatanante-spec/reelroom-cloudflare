@@ -91,7 +91,17 @@
       ...opts,
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });
-    const data = await res.json().catch(() => ({}));
+    // Inspect only a few known Cloudflare error signatures. Never retain or
+    // display the response body, which might contain private information.
+    let data = {}, platformCode = "";
+    if (res.ok) data = await res.json().catch(() => ({}));
+    else {
+      const raw = await res.text().catch(() => "");
+      try { data = JSON.parse(raw); } catch {}
+      if (/\b(?:error\s*)?1102\b/i.test(raw) && /cloudflare|worker|resource limit/i.test(raw)) platformCode = "CF_1102_RESOURCE_LIMIT";
+      else if (/\b(?:error\s*)?1027\b/i.test(raw) && /cloudflare|worker/i.test(raw)) platformCode = "CF_1027_REQUEST_LIMIT";
+      else if (/\b(?:error\s*)?1015\b/i.test(raw) && /cloudflare|rate limit/i.test(raw)) platformCode = "CF_1015_RATE_LIMIT";
+    }
     if (res.status === 401 && !path.startsWith("/api/login") && !path.startsWith("/api/me")) {
       showLogin();
       const error = new Error("Please sign in"); error.status = 401; throw error;
@@ -100,6 +110,7 @@
       const error = new Error(data.error || `Request failed (${res.status})`); error.status = res.status;
       const d = data.diagnostic || {}; error.diagCode = /^[A-Z_]{3,32}$/.test(d.code || "") ? d.code : "";
       error.diagId = /^[a-f0-9-]{36}$/i.test(d.requestId || "") ? d.requestId : "";
+      error.diagPlatformCode = platformCode;
       const ray = res.headers.get("cf-ray") || ""; error.diagRay = /^[a-z0-9-]{6,40}$/i.test(ray) ? ray : "";
       throw error;
     }
@@ -2451,8 +2462,8 @@
         const items = await api("/api/items");
         if (!Array.isArray(items)) throw new Error("Invalid refresh");
         fresh = items.find(i => i.id === id);
-      } catch { throw err; }
-      if (!fresh) throw err;
+      } catch { err.diagRecovery = "Automatic status check failed"; throw err; }
+      if (!fresh) { err.diagRecovery = "Item not found during status check"; throw err; }
       const value = (item, key) => key === "tags" ? (Array.isArray(item[key]) ? item[key] : []) : String(item[key] || "");
       const same = (a, b, key) => JSON.stringify(value(a, key)) === JSON.stringify(value(b, key));
       const keys = Object.keys(body);
@@ -2468,6 +2479,7 @@
         if (!retryErr.status || retryErr.status === 408 || retryErr.status === 429 || retryErr.status >= 500) {
           try { const items = await api("/api/items"); const latest = Array.isArray(items) && items.find(i => i.id === id); if (latest && keys.every(key => same(latest, body, key))) return latest; } catch {}
         }
+        retryErr.diagRecovery = "Automatic retry failed";
         throw retryErr;
       }
     }
@@ -2539,6 +2551,8 @@
       const status = lastFailure?.status ? `HTTP ${lastFailure.status}` : "NETWORK_ERROR";
       const parts = [`Save failed · ${status}`, `Time: ${new Date().toISOString()}`];
       if (lastFailure?.diagCode) parts.push(`Code: ${lastFailure.diagCode}`);
+      if (lastFailure?.diagPlatformCode) parts.push(`Platform: ${lastFailure.diagPlatformCode}`);
+      if (lastFailure?.diagRecovery) parts.push(`Recovery: ${lastFailure.diagRecovery}`);
       if (lastFailure?.diagId) parts.push(`Reference: ${lastFailure.diagId}`);
       if (lastFailure?.diagRay) parts.push(`Cloudflare: ${lastFailure.diagRay}`);
       diag.textContent = parts.join("\n") + "\nPlease send a screenshot of these details. Your selection is kept.";
