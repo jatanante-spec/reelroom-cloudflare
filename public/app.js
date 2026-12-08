@@ -2459,9 +2459,8 @@
       let fresh;
       try {
         await new Promise(resolve => setTimeout(resolve, 500));
-        const items = await api("/api/items");
-        if (!Array.isArray(items)) throw new Error("Invalid refresh");
-        fresh = items.find(i => i.id === id);
+        fresh = await api(`/api/items/${id}`);
+        if (!fresh || fresh.id !== id) throw new Error("Invalid status check");
       } catch { err.diagRecovery = "Automatic status check failed"; throw err; }
       if (!fresh) { err.diagRecovery = "Item not found during status check"; throw err; }
       const value = (item, key) => key === "tags" ? (Array.isArray(item[key]) ? item[key] : []) : String(item[key] || "");
@@ -2477,7 +2476,7 @@
       catch (retryErr) {
         // One final read recognises a successful write whose response was lost.
         if (!retryErr.status || retryErr.status === 408 || retryErr.status === 429 || retryErr.status >= 500) {
-          try { const items = await api("/api/items"); const latest = Array.isArray(items) && items.find(i => i.id === id); if (latest && keys.every(key => same(latest, body, key))) return latest; } catch {}
+          try { const latest = await api(`/api/items/${id}`); if (latest?.id === id && keys.every(key => same(latest, body, key))) return latest; } catch {}
         }
         retryErr.diagRecovery = "Automatic retry failed";
         throw retryErr;
