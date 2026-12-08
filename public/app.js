@@ -5,6 +5,7 @@
   const REELROOM_VERSION = "v38";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
 
   const state = {
     items: [],
@@ -525,7 +526,7 @@
           <div class="card-author">${esc(item.author || item.web_host || PLATFORM_LABEL[item.platform] || "")} ${isLinkItem(item) ? (item.visited ? '<span class="watched-mark">✓ visited</span>' : "") : (isPostItem(item) ? "" : (item.watched ? '<span class="watched-mark">✓ watched</span>' : ""))}</div>
           ${state.view === "history" ? `<div class="history-date">Opened ${esc(historyDate(item))}</div>` : ""}
           ${state.view === "duplicates" ? `<div class="duplicate-details">Saved ${esc(item.created_at ? new Date(item.created_at).toLocaleDateString() : "date unknown")}${item.favorite ? " · ★ Favorite" : ""}${item.watched ? " · Watched" : ""}</div><button class="duplicate-remove" type="button" data-act="delete" aria-label="Remove ${esc(displayTitle(item))} from library">Remove from library</button>` : ""}
-          ${item.post_text ? `<p class="card-snippet">${esc(item.post_text.slice(0, 150))}</p>` : ""}
+          ${item.post_text && !facebookLoginText(item) ? `<p class="card-snippet">${esc(item.post_text.slice(0, 150))}</p>` : ""}
           <div class="card-meta">
             ${(item.tags || []).slice(0, 3).map((t) => `<span class="mini-tag">#${esc(t)}</span>`).join("")}
             ${item.collection ? `<span class="mini-tag">📁 ${esc(item.collection)}</span>` : ""}
@@ -1724,8 +1725,18 @@
     // show it here instead.
     const postText = $("#playerPostText");
     if (postText) {
-      const txt = String(item.post_text || "").trim();
+      const raw = String(item.post_text || "").trim();
+      const fbFallback = item.platform === "facebook" && isPostItem(item) && (!raw || facebookLoginText(item));
+      const txt = fbFallback ? "Caption unavailable in ReelRoom. Facebook may require sign-in or restrict this post. Open it in Facebook to view it." : raw;
       postText.hidden = !txt;
+      const heading = $("#postTextToggle span"); if (heading) heading.textContent = fbFallback ? "Facebook post" : "Caption";
+      // Reuse the trusted native Open original link: Android opens the Facebook app.
+      const original = $("#openOriginalBtn"), actions = $("#playerActions");
+      if (original && actions) {
+        if (fbFallback) { postText.appendChild(original); original.textContent = "Open in Facebook ↗"; }
+        else { actions.prepend(original); original.textContent = "Open original ↗"; }
+        original.classList.toggle("post-original", fbFallback);
+      }
       if (state.captionItemId !== item.id) {
         state.captionItemId = item.id;
         // Keep Instagram captions available but folded until requested. Other
