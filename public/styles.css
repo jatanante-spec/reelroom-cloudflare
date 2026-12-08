@@ -1472,3 +1472,6 @@ body.tv-mode .collection-hide-choice input { width: 22px; height: 22px; }
 .collection-video-count { flex: none; margin-left: auto; color: var(--text-dim); font-size: 11px; white-space: nowrap; }
 
 .collection-heading { display: flex; justify-content: space-between; padding-right: 51px; }
+
+/* A failure stays visible after the toast, with no personal content. */
+.org-diagnostics { margin: 10px 0; padding: 10px 12px; border: 1px solid #a66946; border-radius: 9px; background: #2b211b; color: #ffe4c8; font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }

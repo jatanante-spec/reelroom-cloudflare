@@ -95,7 +95,13 @@
       showLogin();
       const error = new Error("Please sign in"); error.status = 401; throw error;
     }
-    if (!res.ok) { const error = new Error(data.error || `Request failed (${res.status})`); error.status = res.status; throw error; }
+    if (!res.ok) {
+      const error = new Error(data.error || `Request failed (${res.status})`); error.status = res.status;
+      const d = data.diagnostic || {}; error.diagCode = /^[A-Z_]{3,32}$/.test(d.code || "") ? d.code : "";
+      error.diagId = /^[a-f0-9-]{36}$/i.test(d.requestId || "") ? d.requestId : "";
+      const ray = res.headers.get("cf-ray") || ""; error.diagRay = /^[a-z0-9-]{6,40}$/i.test(ray) ? ray : "";
+      throw error;
+    }
     return data;
   }
   let toastTimer;
@@ -2323,6 +2329,7 @@
 
   const orgModalHome = $("#orgModal").parentNode;
   function openOrg(ids) {
+    const diag = $("#orgDiagnostics"); if (diag) { diag.hidden = true; diag.textContent = ""; }
     if (!ids || !ids.length) return;
     const orgModal = $("#orgModal");
     const playerOpen = !$("#playerModal").hidden;
@@ -2433,6 +2440,7 @@
   async function saveOrg() {
     const ids = state.orgIds.slice();
     const snapshot = ids.map((id) => { const i = state.items.find((x) => x.id === id); return { id, collection: i?.collection || "", tags: [...(i?.tags || [])] }; });
+    const diag = $("#orgDiagnostics"); if (diag) { diag.hidden = true; diag.textContent = ""; }
     const btn = $("#orgSaveBtn"); btn.disabled = true; btn.textContent = "Saving…";
     const saved = [], failed = []; let lastFailure = null;
     for (const id of ids) {
@@ -2492,6 +2500,15 @@
     renderOrg();
     if (state.selecting) { state.selected = new Set(failed); updateBulkCount(); }
     const why = lastFailure?.status === 401 ? "Please sign in again." : lastFailure?.status === 429 ? "Too many requests; try again shortly." : !lastFailure?.status ? "Connection problem; check your internet and try again." : lastFailure.status >= 500 ? "The service had a problem; try again shortly." : (lastFailure?.message || "Please try again.");
+    if (diag) {
+      const status = lastFailure?.status ? `HTTP ${lastFailure.status}` : "NETWORK_ERROR";
+      const parts = [`Save failed · ${status}`, `Time: ${new Date().toISOString()}`];
+      if (lastFailure?.diagCode) parts.push(`Code: ${lastFailure.diagCode}`);
+      if (lastFailure?.diagId) parts.push(`Reference: ${lastFailure.diagId}`);
+      if (lastFailure?.diagRay) parts.push(`Cloudflare: ${lastFailure.diagRay}`);
+      diag.textContent = parts.join("\n") + "\nPlease send a screenshot of these details. Your selection is kept.";
+      diag.hidden = false;
+    }
     toast(`Saved ${saved.length} of ${ids.length} — ${failed.length} failed. ${why} Your selection is kept.`, saved.length ? undoSaved : undefined);
   }
   async function bulkFav() {
