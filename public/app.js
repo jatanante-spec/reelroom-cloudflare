@@ -2437,14 +2437,38 @@
       sug.querySelectorAll("[data-sug]").forEach((b) => b.addEventListener("click", () => { state.orgTags.add(b.dataset.sug); renderOrg(); }));
     }
   }
-  async function saveOrganizeChange(id, body) {
-    // A repeated PATCH has the same result and is safe after a connection drop.
-    for (let attempt = 0; ; attempt++) {
-      try { return await api(`/api/items/${id}`, { method: "PATCH", body }); }
-      catch (err) {
-        const temporary = !err.status || err.status === 408 || err.status === 409 || err.status === 429 || err.status >= 500;
-        if (!temporary || attempt >= 2) throw err;
-        await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 500 : 1200));
+  async function saveOrganizeChange(id, body, original) {
+    // First attempt once. If its response is lost, inspect the server before
+    // retrying: the write may already have succeeded or changed elsewhere.
+    const initialExpected = Object.fromEntries(Object.keys(body).map(key => [key, key === "tags" ? (original?.tags || []) : String(original?.[key] || "")]));
+    try { return await api(`/api/items/${id}`, { method: "PATCH", body: { ...body, organize_expected: initialExpected } }); }
+    catch (err) {
+      const temporary = !err.status || err.status === 408 || err.status === 429 || err.status >= 500;
+      if (!temporary) throw err;
+      let fresh;
+      try {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const items = await api("/api/items");
+        if (!Array.isArray(items)) throw new Error("Invalid refresh");
+        fresh = items.find(i => i.id === id);
+      } catch { throw err; }
+      if (!fresh) throw err;
+      const value = (item, key) => key === "tags" ? (Array.isArray(item[key]) ? item[key] : []) : String(item[key] || "");
+      const same = (a, b, key) => JSON.stringify(value(a, key)) === JSON.stringify(value(b, key));
+      const keys = Object.keys(body);
+      if (keys.every(key => same(fresh, body, key))) return fresh;
+      if (!keys.every(key => same(fresh, original, key))) {
+        const conflict = new Error("Collection or tags changed elsewhere. Review before saving again."); conflict.status = 409; throw conflict;
+      }
+      // The server checks these fields inside its atomic compare-and-swap.
+      const expected = Object.fromEntries(keys.map(key => [key, value(fresh, key)]));
+      try { return await api(`/api/items/${id}`, { method: "PATCH", body: { ...body, organize_expected: expected } }); }
+      catch (retryErr) {
+        // One final read recognises a successful write whose response was lost.
+        if (!retryErr.status || retryErr.status === 408 || retryErr.status === 429 || retryErr.status >= 500) {
+          try { const items = await api("/api/items"); const latest = Array.isArray(items) && items.find(i => i.id === id); if (latest && keys.every(key => same(latest, body, key))) return latest; } catch {}
+        }
+        throw retryErr;
       }
     }
   }
@@ -2476,7 +2500,7 @@
       }
       if (!Object.keys(body).length) { saved.push(id); continue; } // nothing to change
       try {
-        const updated = await saveOrganizeChange(id, body);
+        const updated = await saveOrganizeChange(id, body, item);
         const idx = state.items.findIndex((i) => i.id === id);
         if (idx >= 0) state.items[idx] = updated;
         saved.push(id);
@@ -2510,7 +2534,7 @@
     const sub = $("#orgSub"); if (sub) sub.textContent = `${failed.length} video${failed.length === 1 ? "" : "s"} still need${failed.length === 1 ? "s" : ""} saving`;
     renderOrg();
     if (state.selecting) { state.selected = new Set(failed); updateBulkCount(); }
-    const why = lastFailure?.status === 401 ? "Please sign in again." : lastFailure?.status === 429 ? "Too many requests; try again shortly." : !lastFailure?.status ? "Connection problem; check your internet and try again." : lastFailure.status >= 500 ? "The service had a problem; try again shortly." : (lastFailure?.message || "Please try again.");
+    const why = lastFailure?.status === 401 ? "Please sign in again." : lastFailure?.status === 409 ? "Collection or tags changed elsewhere. Review before saving again." : lastFailure?.status === 429 ? "Too many requests; try again shortly." : !lastFailure?.status ? "Connection problem; check your internet and try again." : lastFailure.status >= 500 ? "The service had a problem; try again shortly." : (lastFailure?.message || "Please try again.");
     if (diag) {
       const status = lastFailure?.status ? `HTTP ${lastFailure.status}` : "NETWORK_ERROR";
       const parts = [`Save failed · ${status}`, `Time: ${new Date().toISOString()}`];
