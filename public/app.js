@@ -823,6 +823,24 @@
     frame.src = "https://www.facebook.com/plugins/post.php?" + new URLSearchParams({ href: u.href, show_text: "true" });
     const caption = $("#playerPostTextBody");
     if (caption && (!item.post_text || facebookLoginText(item))) caption.textContent = "Facebook controls what appears in this embedded post. If it doesn’t load, open it in Facebook.";
+    if ((!item.post_text || facebookLoginText(item)) || (!item.thumbnail_url && !item.thumbnail_custom)) {
+      try {
+        const result = await api(`/api/items/${item.id}/facebook-post-preview`, { method: "POST" });
+        const fresh = result?.item, local = state.items.find(i => i.id === item.id);
+        if (!fresh || !local) return;
+        // Merge only previously empty preview fields; never clobber edits.
+        if (!local.post_text && fresh.post_text) local.post_text = fresh.post_text;
+        if (!local.thumbnail_url && !local.thumbnail_custom && fresh.thumbnail_url) { local.thumbnail_url = fresh.thumbnail_url; local.post_image_source = fresh.post_image_source; }
+        render();
+        if (!$("#playerModal").hidden && currentList()[state.playerIndex]?.id === item.id && $("#playerStage iframe") === frame && local.post_text) {
+          const body = $("#playerPostTextBody"), head = $("#postTextToggle span"), panel = $("#playerPostText");
+          if (body) body.textContent = local.post_text;
+          if (head) head.textContent = "Caption";
+          if (panel) panel.hidden = false;
+          syncCaptionLayout();
+        }
+      } catch {} // Keep the embed and Open in Facebook fallback if withheld.
+    }
   }
 
   function facebookEmbeds(item) {
