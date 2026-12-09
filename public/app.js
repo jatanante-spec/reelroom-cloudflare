@@ -807,6 +807,24 @@
     }
     return canonical;
   }
+  const fbPostResolved = new Map();
+  async function resolveFacebookShareInPlayer(item, frame, useBackup) {
+    const link = String(item.canonical_url || item.url || "");
+    if (useBackup || item.platform !== "facebook" || !isPostItem(item) || !/^https:\/\/(?:www\.)?facebook\.com\/share\/p\//i.test(link)) return;
+    let href = fbPostResolved.get(item.id);
+    if (href === undefined) {
+      try { const result = await api(`/api/items/${item.id}/facebook-post-href`); href = result?.href || null; }
+      catch { href = null; }
+      if (href) fbPostResolved.set(item.id, href);
+    }
+    if (!href || $("#playerModal").hidden || currentList()[state.playerIndex]?.id !== item.id || $("#playerStage iframe") !== frame) return;
+    let u; try { u = new URL(href); } catch { return; }
+    if (u.protocol !== "https:" || u.hostname !== "www.facebook.com" || !/^\/[A-Za-z0-9._-]+\/posts\/\d+\/$/.test(u.pathname)) return;
+    frame.src = "https://www.facebook.com/plugins/post.php?" + new URLSearchParams({ href: u.href, show_text: "true" });
+    const caption = $("#playerPostTextBody");
+    if (caption && (!item.post_text || facebookLoginText(item))) caption.textContent = "Facebook controls what appears in this embedded post. If it doesn’t load, open it in Facebook.";
+  }
+
   function facebookEmbeds(item) {
     const canonical = bestUrl(item);
     if (!canonical) return { primary: safeUrl(item.embed_url), alt: "" };
@@ -1862,6 +1880,7 @@
       }, 3300);
     }
     const frame = stage.querySelector("iframe");
+    if (frame) resolveFacebookShareInPlayer(item, frame, useBackup);
     if (frame && active.platform === "youtube") {
       frame.addEventListener("load", () => {
         ytHandshake(frame);
