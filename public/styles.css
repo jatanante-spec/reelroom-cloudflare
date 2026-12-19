@@ -1557,3 +1557,12 @@ html[data-theme="paper"] ::selection { background: #161513; color: #f7f5f0; }
 .theme-seg button[aria-pressed="true"] { background: var(--bg-elev); color: var(--text); font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 html[data-theme="paper"] .theme-seg button[aria-pressed="true"] { background: var(--bg-elev); box-shadow: 0 1px 4px rgba(40,36,28,.18); }
 #moreMenu .appearance .btn { width: 100%; text-align: left; }
+
+/* v43: counts get their own badge so "Driving 90" never reads as a name */
+.org-pick { display: inline-flex; align-items: center; gap: 7px; }
+.org-pick .n {
+  background: var(--bg-hover); color: var(--text-dim);
+  border-radius: 999px; padding: 1px 8px;
+  font-size: 11px; font-weight: 650; line-height: 1.5;
+}
+.org-pick.on .n { background: rgba(127,127,127,.28); color: inherit; }
