@@ -16,7 +16,7 @@ const appjs = read("app.js");
 const css = read("styles.css");
 
 test("the app says the current version", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v40";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v41";/);
 });
 
 test("organising several videos no longer wipes their collection and tags", () => {

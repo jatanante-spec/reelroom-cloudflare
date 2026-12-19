@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v40";
+  const REELROOM_VERSION = "v41";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -368,6 +368,7 @@
     const clearDemo = document.querySelector('[data-action="clear-demo"]');
     if (clearDemo) clearDemo.hidden = signedOut;
     $("#emptyState").hidden = signedOut || state.loading || !!state.loadError || list.length > 0 || hiddenEmpty || state.view === "history" || state.view === "duplicates";
+    if (!$("#emptyState").hidden) renderEmptyState();
     $("#hiddenCollectionsNotice").hidden = !hiddenCollections().length;
     $("#hiddenCollectionsSummary").textContent = state.collection && hiddenCollections().includes(state.collection) ? `Viewing hidden collection “${state.collection}”` : `${hiddenCollections().length} collection${hiddenCollections().length === 1 ? "" : "s"} hidden from main list`;
     $("#duplicatesEmpty").hidden = signedOut || state.loading || list.length > 0 || state.view !== "duplicates";
@@ -380,6 +381,48 @@
     document.body.classList.toggle("for-you-open", state.forYouOpen);
     $("#fyPanel").hidden = !state.forYouOpen;
     if (state.forYouOpen) renderForYou();
+  }
+
+  // v41: an empty result says why. A search/filter that matched nothing is
+  // not an empty library, and one "Clear everything" button is the way back.
+  function renderEmptyState() {
+    const icon = $("#emptyIcon"), title = $("#emptyTitle"), text = $("#emptyText");
+    const add = $("#emptyAddBtn"), clear = $("#emptyClearBtn");
+    if (!icon || !title || !text || !add || !clear) return;
+    let ico = "🔍", head, body;
+    if (!state.items.length) {
+      ico = "📼"; head = "No links here yet";
+      body = "Paste YouTube, TikTok, Instagram or Facebook links and they'll appear as a browsable wall.";
+    } else if (state.search) {
+      head = `No matches for \u201c${state.search}\u201d`;
+      body = "Nothing in your library matches that search. Try different words, or clear everything to see your whole library.";
+    } else if (state.view === "favorites") {
+      ico = "☆"; head = "No favorites yet";
+      body = "Tap the star on any video and it will show up here.";
+    } else if (state.view === "unwatched") {
+      ico = "✓"; head = "Nothing unwatched";
+      body = "You've opened everything in this view. Clear everything to browse your whole library.";
+    } else if (state.collection) {
+      ico = "📁"; head = `Nothing in \u201c${state.collection}\u201d`;
+      body = "No videos here match the current view. Clear everything to see your whole library.";
+    } else if (state.tag) {
+      head = `Nothing tagged #${state.tag}`;
+      body = "No videos with that tag match the current view. Clear everything to see your whole library.";
+    } else if (state.platform) {
+      head = `No ${PLATFORM_LABEL[state.platform] || state.platform} videos here`;
+      body = "You have saved videos, just none from this platform matching the current view.";
+    } else {
+      head = "Nothing here";
+      body = "Clear everything to see your whole library.";
+    }
+    icon.textContent = ico; title.textContent = head; text.textContent = body;
+    add.hidden = state.items.length > 0;
+    clear.hidden = state.items.length === 0;
+  }
+  function clearEverything() {
+    state.view = "all"; state.platform = ""; state.collection = ""; state.tag = ""; state.search = "";
+    const input = $("#searchInput"); if (input) input.value = "";
+    render(); scrollToTop();
   }
 
   function renderCounts() {
@@ -2242,6 +2285,11 @@
     finally { btn.disabled = false; btn.textContent = "Add to library"; }
   }
 
+  // v41: "Add all links" dims until the box has text.
+  function syncBulkAddBtn() {
+    const btn = $("#bulkAddBtn"); if (!btn) return;
+    btn.disabled = !$("#bulkUrls").value.trim();
+  }
   async function addBulk() {
     const text = $("#bulkUrls").value.trim();
     if (!text) { toast("Paste at least one link"); return; }
@@ -2261,7 +2309,7 @@
       $("#bulkUrls").value = "";
       await loadItems();
     } catch (e) { toast(e.message); }
-    finally { btn.disabled = false; btn.textContent = "Add all links"; }
+    finally { btn.textContent = "Add all links"; syncBulkAddBtn(); }
   }
 
   // ---------- edit ----------
@@ -2422,11 +2470,17 @@
   }
   function updateBulkCount() {
     const el = $("#bulkCount"); if (el) el.textContent = `${state.selected.size} selected`;
+    // v41: Organize/★ dim until something is selected — no dead taps,
+    // no "Added 0 to favorites".
+    const none = state.selected.size === 0;
+    const org = $("#bulkOrganizeBtn"); if (org) org.disabled = none;
+    const fav = $("#bulkFavBtn"); if (fav) fav.disabled = none;
     // v36: the button says what it will do — take everything shown, or let go.
     const all = $("#bulkSelectAllBtn");
     if (all) {
       const list = filtered();
       const every = list.length > 0 && list.every((i) => state.selected.has(i.id));
+      all.disabled = list.length === 0;
       all.textContent = every ? "Clear" : "Select all";
       all.setAttribute("aria-label", every ? "Clear the selection" : `Select all ${list.length} videos`);
     }
@@ -2652,6 +2706,7 @@
   }
   async function bulkFav() {
     const ids = [...state.selected];
+    if (!ids.length) return;
     const saved = [], failed = [];
     for (const id of ids) {
       try {
@@ -3789,6 +3844,7 @@
     // Facebook is already in the box when the sheet opens.
     $("#addBtn").addEventListener("click", openAddFromTap);
     $("#emptyAddBtn").addEventListener("click", openAddFromTap);
+    const emptyClear = $("#emptyClearBtn"); if (emptyClear) emptyClear.addEventListener("click", clearEverything);
     $$("[data-close]").forEach((b) => b.addEventListener("click", () => { $("#" + b.dataset.close).hidden = true; }));
     // v39: no guest mode — the sign-in dialog cannot be dismissed by
     // tapping outside it; every other popup still can.
@@ -3910,6 +3966,8 @@
     });
     $("#singleAddBtn").addEventListener("click", addSingle);
     $("#bulkAddBtn").addEventListener("click", addBulk);
+    const bulkUrls = $("#bulkUrls"); if (bulkUrls) bulkUrls.addEventListener("input", syncBulkAddBtn);
+    syncBulkAddBtn();
     const bulkDone = $("#bulkDoneBtn");
     if (bulkDone) bulkDone.addEventListener("click", () => {
       $("#addModal").hidden = true;
