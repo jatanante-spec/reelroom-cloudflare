@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v38";
+  const REELROOM_VERSION = "v39";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -37,6 +37,8 @@
     orgSingle: false,      // v36: one video (exact edit) or many (add only)
     pendingShare: null,   // v35: a link shared while signed out
     authed: true,         // v35: false once the server says we are signed out
+    loading: true,        // v39: true until the first library load settles
+    loadError: "",        // v39: first-load failure message, shown with a retry
     swipeTouch: null,
     navAutoplayAt: 0,
     autoplayNudgeTimers: [],
@@ -103,6 +105,7 @@
       else if (/\b(?:error\s*)?1015\b/i.test(raw) && /cloudflare|rate limit/i.test(raw)) platformCode = "CF_1015_RATE_LIMIT";
     }
     if (res.status === 401 && !path.startsWith("/api/login") && !path.startsWith("/api/me")) {
+      state.authed = false; // v39: no guest mode — hide the library behind sign-in
       showLogin();
       const error = new Error("Please sign in"); error.status = 401; throw error;
     }
@@ -139,6 +142,7 @@
 
   // ---------- data ----------
   async function loadItems() {
+    if (!state.items.length) { state.loading = true; state.loadError = ""; }
     try {
       const fresh = await api("/api/items");
       // v37: a background refresh must not undo a change made a moment ago
@@ -150,10 +154,18 @@
         if (old && String(old.updated_at || "") > String(i.updated_at || "")) return old;
         return i;
       });
-      render();
       schedulePoll();
       scheduleFacebookThumbnails();
-    } catch (e) { toast(e.message); }
+    } catch (e) {
+      if (e.status === 401) state.authed = false;
+      else if (!state.items.length) state.loadError = e.message || "Something went wrong while loading.";
+      if (state.items.length) toast(e.message);
+    } finally {
+      // v39: whatever happened, the library area must show something —
+      // videos, loading, signed-out, empty, or an error with retry.
+      state.loading = false;
+      render();
+    }
   }
   // Refresh only expiring Facebook CDN pictures, in small batches while open.
   let thumbnailTimer = null;
@@ -234,8 +246,13 @@
     try {
       const me = await api("/api/me");
       state.authed = me.authenticated !== false;
-      $("#logoutBtn").hidden = !me.required;
-      if (me.required && !me.authenticated) { showLogin(); return false; }
+      $("#logoutBtn").hidden = !me.required || !me.authenticated;
+      if (me.required && !me.authenticated) {
+        state.loading = false;
+        render(); // v39: signed-out state behind the dialog, never a black shell
+        showLogin();
+        return false;
+      }
     } catch { state.authed = true; /* offline or error; try loading anyway */ }
     return true;
   }
@@ -248,6 +265,7 @@
       $("#loginPassword").value = "";
       $("#logoutBtn").hidden = false;
       state.authed = true;
+      state.loadError = "";
       await loadItems();
       // v35: the link that was shared while signed out is saved now.
       if (state.pendingShare) {
@@ -262,6 +280,10 @@
   async function doLogout() {
     try { await api("/api/logout", { method: "POST" }); } catch {}
     state.items = [];
+    state.authed = false;
+    state.loading = false;
+    state.loadError = "";
+    $("#logoutBtn").hidden = true;
     render();
     showLogin();
   }
@@ -322,7 +344,8 @@
 
   // ---------- render ----------
   function render() {
-    const list = filtered();
+    const signedOut = state.authed === false;
+    const list = signedOut ? [] : filtered();
     renderCounts();
     renderCollections();
     renderTags();
@@ -334,15 +357,23 @@
     updateTopContext(list.length);
     updateScrollUI();
     $("#demoBanner").hidden = !state.items.some((i) => i.demo);
-    const hiddenEmpty = !list.length && hideFilterActive() && hiddenCollections().length > 0;
+    const hiddenEmpty = !signedOut && !state.loading && !list.length && hideFilterActive() && hiddenCollections().length > 0;
     $("#hiddenCollectionsEmpty").hidden = !hiddenEmpty;
-    $("#emptyState").hidden = list.length > 0 || hiddenEmpty || state.view === "history" || state.view === "duplicates";
+    // v39: exactly one of loading / signed-out / load-error / empty shows
+    // when there are no cards — the library area is never blank black.
+    $("#loadingState").hidden = signedOut || !state.loading || state.items.length > 0;
+    $("#signedOutState").hidden = !signedOut;
+    $("#loadErrorState").hidden = signedOut || state.loading || !state.loadError || state.items.length > 0;
+    if (state.loadError) $("#loadErrorText").textContent = state.loadError + " Check your connection and try again.";
+    const clearDemo = document.querySelector('[data-action="clear-demo"]');
+    if (clearDemo) clearDemo.hidden = signedOut;
+    $("#emptyState").hidden = signedOut || state.loading || !!state.loadError || list.length > 0 || hiddenEmpty || state.view === "history" || state.view === "duplicates";
     $("#hiddenCollectionsNotice").hidden = !hiddenCollections().length;
     $("#hiddenCollectionsSummary").textContent = state.collection && hiddenCollections().includes(state.collection) ? `Viewing hidden collection “${state.collection}”` : `${hiddenCollections().length} collection${hiddenCollections().length === 1 ? "" : "s"} hidden from main list`;
-    $("#duplicatesEmpty").hidden = list.length > 0 || state.view !== "duplicates";
+    $("#duplicatesEmpty").hidden = signedOut || state.loading || list.length > 0 || state.view !== "duplicates";
     $("#duplicatesIntro").hidden = state.view !== "duplicates";
     document.body.classList.toggle("duplicates-view", state.view === "duplicates");
-    $("#historyEmpty").hidden = list.length > 0 || state.view !== "history";
+    $("#historyEmpty").hidden = signedOut || state.loading || list.length > 0 || state.view !== "history";
     $("#historyIntro").hidden = state.view !== "history";
     document.body.classList.toggle("watch-history-view", state.view === "history");
     $("#grid").hidden = list.length === 0;
@@ -3736,7 +3767,9 @@
     $("#addBtn").addEventListener("click", openAddFromTap);
     $("#emptyAddBtn").addEventListener("click", openAddFromTap);
     $$("[data-close]").forEach((b) => b.addEventListener("click", () => { $("#" + b.dataset.close).hidden = true; }));
-    $$(".modal-backdrop").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) { m.hidden = true; if (m.id === "playerModal") closePlayer(); } }));
+    // v39: no guest mode — the sign-in dialog cannot be dismissed by
+    // tapping outside it; every other popup still can.
+    $$(".modal-backdrop").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m && m.id !== "loginModal") { m.hidden = true; if (m.id === "playerModal") closePlayer(); } }));
 
     $("#menuBtn").addEventListener("click", (e) => { e.stopPropagation(); setSidebar(!sidebarOpen()); });
     const sidebarScrim = $("#sidebarScrim");
@@ -4047,6 +4080,8 @@
     $("#editBtn").addEventListener("click", () => { const it = currentList()[state.playerIndex]; if (it) openEdit(it); });
     $("#deleteBtn").addEventListener("click", () => { const it = currentList()[state.playerIndex]; if (it) deleteItem(it); });
 
+    $("#signedOutBtn").addEventListener("click", showLogin);
+    $("#retryLoadBtn").addEventListener("click", () => loadItems());
     $("#loginBtn").addEventListener("click", doLogin);
     $("#loginPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
 
@@ -4264,6 +4299,12 @@
       state.modalGuard = false;
       state.modalGuardFromPop = true;
       const m = topGuardModal();
+      if (m === "loginModal") {
+        // v39: Back must not dismiss sign-in either — stay and re-arm.
+        state.modalGuard = true;
+        try { history.pushState({ reelroom: "modal-guard" }, "", location.href); } catch {}
+        return;
+      }
       if (m) document.getElementById(m).hidden = true;
       state.modalGuardFromPop = false;
       updateDock(); updateTopbar();
@@ -4312,6 +4353,7 @@
       // v32: if Edit (or another popup) is open on top of the player, Back closes
       // that popup first and keeps the video playing.
       const gm = topGuardModal();
+      if (gm === "loginModal") return; // v39: sign-in stays until it succeeds
       if (gm) {
         document.getElementById(gm).hidden = true;
         updateDock(); updateTopbar();
@@ -4358,7 +4400,7 @@
       // those keys change the video behind the organizer.
       const guarded = topGuardModal();
       if (guarded) {
-        if (!typing && e.key === "Backspace") { e.preventDefault(); document.getElementById(guarded).hidden = true; return; }
+        if (!typing && e.key === "Backspace") { e.preventDefault(); if (guarded !== "loginModal") document.getElementById(guarded).hidden = true; return; }
         if (!typing && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
           const choices = focusablesIn(document.getElementById(guarded));
           if (choices.length) {
@@ -4429,6 +4471,7 @@
   updateFsBtn();
   // v35: a share is handled in every case — if we are signed out it waits for
   // the password and is saved the moment the login succeeds.
+  render(); // v39: loading state from the first paint, never a black shell
   checkAuth().then(async (ok) => {
     if (ok) { await loadItems(); }
     applyLaunchShortcut();
