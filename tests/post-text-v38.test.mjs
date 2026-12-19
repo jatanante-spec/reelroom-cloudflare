@@ -17,7 +17,7 @@ const css = read("styles.css");
 const meta = readFileSync(join(root, "lib", "metadata.mjs"), "utf8");
 
 test("the app says v38", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v38";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v39";/);
 });
 
 test("the whole caption is read from the post itself", () => {

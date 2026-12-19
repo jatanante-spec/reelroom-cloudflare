@@ -173,6 +173,23 @@
       <p>Paste YouTube, TikTok, Instagram or Facebook links and they'll appear as a browsable wall.</p>
       <button class="btn btn-primary" id="emptyAddBtn">+ Add your first links</button>
     </div>
+    <div class="empty" id="loadingState" role="status">
+      <div class="empty-ico">🎬</div>
+      <h2>Loading your library…</h2>
+      <p>One moment while ReelRoom checks your sign-in and fetches your saved videos.</p>
+    </div>
+    <div class="empty" id="signedOutState" hidden>
+      <div class="empty-ico">🔒</div>
+      <h2>Sign in to see your saved videos</h2>
+      <p>This library is password-protected, so there's nothing to browse until you sign in.</p>
+      <button class="btn btn-primary" id="signedOutBtn">Sign in</button>
+    </div>
+    <div class="empty" id="loadErrorState" hidden>
+      <div class="empty-ico">⚠️</div>
+      <h2>Couldn't load your library</h2>
+      <p id="loadErrorText">Something went wrong while loading. Check your connection and try again.</p>
+      <button class="btn btn-primary" id="retryLoadBtn">Try again</button>
+    </div>
   </main>
 </div>
 

@@ -6,7 +6,7 @@
   "description": "Personal embed-only video link library — Cloudflare Pages edition",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.mjs",
     "dev": "npx wrangler@latest pages dev public"
   }
 }
