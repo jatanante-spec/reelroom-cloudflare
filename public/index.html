@@ -170,10 +170,11 @@
     <div class="empty" id="duplicatesEmpty" hidden><div class="empty-ico">✓</div><h2>No possible duplicates found</h2><p>Some duplicates can have different titles or links, so this check may not find them all. Clear filters to check your whole library.</p></div>
     <div class="empty" id="historyEmpty" hidden><div class="empty-ico">◷</div><h2>No videos found</h2><p>Your recently opened videos will appear here. Try clearing search or filters if you expected to see one.</p></div>
     <div class="empty" id="emptyState" hidden>
-      <div class="empty-ico">📼</div>
-      <h2>No links here yet</h2>
-      <p>Paste YouTube, TikTok, Instagram or Facebook links and they'll appear as a browsable wall.</p>
+      <div class="empty-ico" id="emptyIcon">📼</div>
+      <h2 id="emptyTitle">No links here yet</h2>
+      <p id="emptyText">Paste YouTube, TikTok, Instagram or Facebook links and they'll appear as a browsable wall.</p>
       <button class="btn btn-primary" id="emptyAddBtn">+ Add your first links</button>
+      <button class="btn btn-primary" id="emptyClearBtn" hidden>Clear everything</button>
     </div>
     <div class="empty" id="loadingState" role="status">
       <div class="empty-ico">🎬</div>
@@ -461,7 +462,7 @@
           <span class="org-chips bulk-chips" id="bulkTagChips"></span>
         </label>
       </div>
-      <button class="btn btn-primary btn-block" id="bulkAddBtn">Add all links</button>
+      <button class="btn btn-primary btn-block" id="bulkAddBtn" disabled>Add all links</button>
       <div class="bulk-result" id="bulkResult"></div>
       <div class="bulk-actions" id="bulkActions" hidden>
         <button class="btn" id="bulkMoreBtn">Add more</button>
@@ -475,8 +476,8 @@
 <div class="bulk-bar" id="bulkBar" hidden>
   <span class="bulk-n" id="bulkCount">0 selected</span>
   <button class="btn btn-small" id="bulkSelectAllBtn" title="Select every video you are looking at">Select all</button>
-  <button class="btn btn-primary btn-small" id="bulkOrganizeBtn">Organize</button>
-  <button class="btn btn-small" id="bulkFavBtn" title="Add to favorites">★</button>
+  <button class="btn btn-primary btn-small" id="bulkOrganizeBtn" disabled>Organize</button>
+  <button class="btn btn-small" id="bulkFavBtn" title="Add to favorites" disabled>★</button>
   <button class="btn btn-small" id="bulkCancelBtn" aria-label="Cancel selection">✕</button>
 </div>
 
