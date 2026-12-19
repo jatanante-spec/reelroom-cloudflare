@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v42";
+  const REELROOM_VERSION = "v43";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -3569,25 +3569,25 @@
     const gl = $("#jumpGroupsLabel"); if (gl) gl.textContent = state.sort === "title" ? "Letter" : state.sort === "platform" ? "Platform" : "Month added";
     const gw = $("#jumpGroups");
     if (gw) {
-      gw.innerHTML = state.groups.map((g, i) => `<button class="org-pick" data-gidx="${i}">${esc(g.label)} <span class="n">${g.items.length}</span></button>`).join("");
+      gw.innerHTML = state.groups.map((g, i) => `<button class="org-pick" data-gidx="${i}" aria-label="${esc(g.label)}, ${g.items.length} videos">${esc(g.label)} <span class="n">${g.items.length}</span></button>`).join("");
       gw.querySelectorAll("[data-gidx]").forEach((b) => b.addEventListener("click", () => { $("#jumpModal").hidden = true; jumpToGroup(Number(b.dataset.gidx)); }));
     }
     const cc = {}; state.items.forEach((i) => { if (i.collection) cc[i.collection] = (cc[i.collection] || 0) + 1; });
     const cw = $("#jumpCols");
     if (cw) {
-      cw.innerHTML = Object.entries(cc).sort().map(([c, n]) => `<button class="org-pick" data-jcol="${esc(c)}">📁 ${esc(c)} <span class="n">${n}</span></button>`).join("") || `<span class="org-sub">No collections yet</span>`;
+      cw.innerHTML = Object.entries(cc).sort().map(([c, n]) => `<button class="org-pick" data-jcol="${esc(c)}" aria-label="${esc(c)}, ${n} videos">📁 ${esc(c)} <span class="n">${n}</span></button>`).join("") || `<span class="org-sub">No collections yet</span>`;
       cw.querySelectorAll("[data-jcol]").forEach((b) => b.addEventListener("click", () => { state.collection = b.dataset.jcol; state.view = "all"; $("#jumpModal").hidden = true; render(); scrollToTop(); }));
     }
     const tc = {}; state.items.forEach((i) => (i.tags || []).forEach((t) => { tc[t] = (tc[t] || 0) + 1; }));
     const tw = $("#jumpTags");
     if (tw) {
-      tw.innerHTML = Object.entries(tc).sort().map(([t, n]) => `<button class="org-pick" data-jtag="${esc(t)}">#${esc(t)} <span class="n">${n}</span></button>`).join("") || `<span class="org-sub">No tags yet</span>`;
+      tw.innerHTML = Object.entries(tc).sort().map(([t, n]) => `<button class="org-pick" data-jtag="${esc(t)}" aria-label="Tag ${esc(t)}, ${n} videos">#${esc(t)} <span class="n">${n}</span></button>`).join("") || `<span class="org-sub">No tags yet</span>`;
       tw.querySelectorAll("[data-jtag]").forEach((b) => b.addEventListener("click", () => { state.tag = b.dataset.jtag; state.view = "all"; $("#jumpModal").hidden = true; render(); scrollToTop(); }));
     }
     const pw = $("#jumpPlats");
     if (pw) {
       const pc = {}; state.items.forEach((i) => { pc[i.platform] = (pc[i.platform] || 0) + 1; });
-      pw.innerHTML = Object.keys(PLATFORM_LABEL).map((p) => `<button class="org-pick" data-jplat="${p}">${PLATFORM_LABEL[p]} <span class="n">${pc[p] || 0}</span></button>`).join("");
+      pw.innerHTML = Object.keys(PLATFORM_LABEL).map((p) => `<button class="org-pick" data-jplat="${p}" aria-label="${PLATFORM_LABEL[p]}, ${pc[p] || 0} videos">${PLATFORM_LABEL[p]} <span class="n">${pc[p] || 0}</span></button>`).join("");
       pw.querySelectorAll("[data-jplat]").forEach((b) => b.addEventListener("click", () => { state.platform = b.dataset.jplat; state.view = "all"; $("#jumpModal").hidden = true; render(); scrollToTop(); }));
     }
   }
