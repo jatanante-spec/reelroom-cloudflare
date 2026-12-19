@@ -51,3 +51,7 @@ test("channel line toggle owns card-author visibility", () => {
   assert.ok(!css.includes("body.compact .card-author"), "compact must not hide the channel line");
   assert.match(appjs, /classList\.toggle\("hide-details", prefs\.showDetails === false\)/);
 });
+
+test("For You invite card keeps light text on its dark gradient in every theme", () => {
+  assert.match(css, /\.for-you-invite \{ color: #f7f2f5;/);
+});
