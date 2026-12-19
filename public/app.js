@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v39";
+  const REELROOM_VERSION = "v40";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -480,13 +480,36 @@
     }));
   }
 
+  // v40: keep the selected platform pill visible. Picking a platform from
+  // the sidebar or Jump-to used to leave the highlighted pill off-screen
+  // with no indication a filter was active.
+  let lastSyncedPlatform = null;
+  function syncChipFades() {
+    const wrap = $("#platformChipsWrap");
+    const row = $("#platformChips");
+    if (!wrap || !row) return;
+    const max = row.scrollWidth - row.clientWidth;
+    wrap.classList.toggle("can-scroll-left", row.scrollLeft > 4);
+    wrap.classList.toggle("can-scroll-right", max > 4 && row.scrollLeft < max - 4);
+  }
   function renderChips() {
     $$("#platformChips .chip").forEach((c) => c.classList.toggle("active", c.dataset.platform === state.platform));
+    const row = $("#platformChips");
+    if (row && state.platform !== lastSyncedPlatform) {
+      lastSyncedPlatform = state.platform;
+      const active = row.querySelector(".chip.active");
+      if (active && row.scrollWidth > row.clientWidth) {
+        const left = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+        try { row.scrollTo({ left: Math.max(0, left), behavior: "smooth" }); } catch { row.scrollLeft = Math.max(0, left); }
+      }
+    }
+    syncChipFades();
   }
 
   function renderActiveFilters() {
     const parts = [];
     if (state.view !== "all") parts.push({ label: state.view === "favorites" ? "Favorites" : state.view === "history" ? "Watch history" : state.view === "duplicates" ? "Possible duplicates" : "Unwatched", clear: () => { state.view = "all"; } });
+    if (state.platform) parts.push({ label: PLATFORM_LABEL[state.platform] || state.platform, clear: () => { state.platform = ""; } });
     if (state.collection) parts.push({ label: `Collection: ${state.collection}`, clear: () => { state.collection = ""; } });
     if (state.tag) parts.push({ label: `#${state.tag}`, clear: () => { state.tag = ""; } });
     if (state.search) parts.push({ label: `Search: “${state.search}”`, clear: () => { state.search = ""; $("#searchInput").value = ""; } });
@@ -3833,6 +3856,9 @@
     $$(".side-link[data-view]").forEach((b) => b.addEventListener("click", () => { if (b.dataset.view === "history") { openWatchHistory(); return; } if (b.dataset.view === "duplicates") { if (state.forYouOpen) closeForYou(); state.view = "duplicates"; state.platform = ""; state.collection = ""; state.tag = ""; state.search = ""; $("#searchInput").value = ""; render(); closeSidebar(); scrollToTop(); return; } if (state.forYouOpen) closeForYou(); state.view = b.dataset.view; state.platform = ""; state.collection = ""; state.tag = ""; render(); closeSidebar(); }));
     $$(".platform-link").forEach((b) => b.addEventListener("click", () => { if (state.forYouOpen) closeForYou(); state.platform = state.platform === b.dataset.platform ? "" : b.dataset.platform; state.view = "all"; render(); closeSidebar(); }));
     $$("#platformChips .chip").forEach((c) => c.addEventListener("click", () => { state.platform = c.dataset.platform; render(); }));
+    const chipRow = $("#platformChips");
+    if (chipRow) chipRow.addEventListener("scroll", syncChipFades, { passive: true });
+    window.addEventListener("resize", syncChipFades);
 
     $("#moreBtn").addEventListener("click", (e) => { e.stopPropagation(); $("#moreMenu").hidden = !$("#moreMenu").hidden; });
     document.addEventListener("click", () => { $("#moreMenu").hidden = true; });
