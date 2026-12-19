@@ -71,7 +71,7 @@ test("start_url and shortcut urls stay inside scope", () => {
 test("HTML links the manifest and the icons", () => {
   assert.match(html, /<link[^>]+rel="manifest"[^>]+href="manifest\.webmanifest"/);
   assert.match(html, /<link[^>]+rel="apple-touch-icon"[^>]+href="apple-touch-icon\.png"/);
-  assert.match(html, /<meta[^>]+name="theme-color"[^>]+content="#0f0f0f"/);
+  assert.match(html, /<meta[^>]+name="theme-color"[^>]+content="#0a0a0b"/);
   assert.match(html, /name="apple-mobile-web-app-capable"[^>]+content="yes"/);
   assert.match(html, /name="apple-mobile-web-app-title"[^>]+content="ReelRoom"/);
   assert.match(html, /viewport-fit=cover/);
@@ -141,7 +141,7 @@ test("_routes.json still keeps static assets off the API quota", () => {
 });
 
 test("version badge reports the current version", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v41";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v42";/);
 });
 
 test("v10 fullscreen chrome is still present (no regression)", () => {

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v41";
+  const REELROOM_VERSION = "v42";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -2768,7 +2768,7 @@
   function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch { return {}; } }
   const prefs = Object.assign({ tvMode: null, theatre: false, autoplay: true, advanceSecs: 0, continueClearedAt: null,
     shuffle: false, soundRemember: true, autoResume: true, backGuard: "smart", swipeNav: "edges", reelsMode: false,
-    igFullPost: false, compact: false, igAdjust: { reel: { zoom: 1, dy: 0 }, post: { zoom: 1, dy: 0 } } }, loadPrefs());
+    igFullPost: false, compact: false, theme: "mono", showDetails: true, igAdjust: { reel: { zoom: 1, dy: 0 }, post: { zoom: 1, dy: 0 } } }, loadPrefs());
   if (!prefs.igAdjust || !prefs.igAdjust.reel) prefs.igAdjust = { reel: { zoom: 1, dy: 0 }, post: { zoom: 1, dy: 0 } };
   // v17: the old v16 default was "ask" for every platform. Move that default to
   // Smart once; explicit user choices made after this migration are preserved.
@@ -3593,7 +3593,20 @@
   }
   function applyCompact() {
     document.body.classList.toggle("compact", !!prefs.compact);
-    const b = $("#compactBtn"); if (b) { b.setAttribute("aria-pressed", String(!!prefs.compact)); b.textContent = prefs.compact ? "Comfortable" : "Compact"; }
+    const b = $("#compactBtn"); if (b) { b.setAttribute("aria-pressed", String(!!prefs.compact)); b.textContent = "Density: " + (prefs.compact ? "Compact" : "Comfortable"); }
+  }
+  // v42: three switchable minimal themes + channel-line toggle.
+  // Saved per device in prefs; applied before paint by the head script.
+  const THEME_COLORS = { mono: "#0a0a0b", soft: "#171512", paper: "#f7f5f0" };
+  function applyAppearance() {
+    const theme = THEME_COLORS[prefs.theme] ? prefs.theme : "mono";
+    document.documentElement.dataset.theme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", THEME_COLORS[theme]);
+    $$("[data-theme-choice]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === theme)));
+    document.body.classList.toggle("hide-details", prefs.showDetails === false);
+    const d = $("#detailsBtn");
+    if (d) { d.setAttribute("aria-pressed", String(prefs.showDetails !== false)); d.textContent = "Channel line: " + (prefs.showDetails === false ? "Off" : "On"); }
   }
   function syncFlip() {
     const b = $("#flipBtn"); if (b) b.textContent = state.sort === "oldest" ? "Oldest ↑" : "Newest ↓";
@@ -3993,6 +4006,9 @@
     // v28: compact / flip / jump / rail
     const compactBtn = $("#compactBtn");
     if (compactBtn) compactBtn.addEventListener("click", () => { prefs.compact = !prefs.compact; savePrefs(); applyCompact(); });
+    $$("[data-theme-choice]").forEach((b) => b.addEventListener("click", () => { prefs.theme = b.dataset.themeChoice; savePrefs(); applyAppearance(); }));
+    const detailsBtn = $("#detailsBtn");
+    if (detailsBtn) detailsBtn.addEventListener("click", () => { prefs.showDetails = prefs.showDetails === false; savePrefs(); applyAppearance(); });
     const flipBtn = $("#flipBtn"); if (flipBtn) flipBtn.addEventListener("click", flipOrder);
     const dockJump = $("#dockJump"); if (dockJump) dockJump.addEventListener("click", () => { if (state.forYouOpen) closeForYou(); openJump(); });
     const rail = $("#jumpRail");
@@ -4550,6 +4566,7 @@
   setupInstall();
   applyTvMode();
   applyCompact();
+  applyAppearance();
   syncFlip();
   if (prefs.theatre) $("#playerModal").classList.add("theatre");
   updateFsBtn();
