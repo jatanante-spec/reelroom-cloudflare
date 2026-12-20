@@ -156,6 +156,7 @@ try {
         <button class="chip" data-platform="web">Web</button>
       </div>
       </div>
+      <button class="chip" id="viewModeBtn" type="button" aria-pressed="false" title="Switch grid / list view">☰ List</button>
       <button class="chip collection-hide-toggle" id="collectionHideToggle" type="button" aria-expanded="false" aria-controls="collectionHidePanel" aria-label="Hide collections" title="Hide collections">Collections</button>
       <!-- v34: one slim sort chip replaces the old dropdown row -->
       <div class="menu-wrap sort-wrap">
@@ -174,6 +175,18 @@ try {
         <option value="platform">Platform</option>
       </select>
     </div>
+
+    <!-- v46 Cinematic Phase 2: search hub -->
+    <section class="search-hub" id="searchHub" hidden aria-label="Search hub">
+      <div class="hub-block" id="hubRecentBlock" hidden><h3>Recent searches</h3><div class="hub-chips" id="hubRecent"></div></div>
+      <div class="hub-block"><h3>Quick filters</h3><div class="hub-chips" id="hubFilters">
+        <button type="button" class="chip" data-hub="unwatched">◷ Unwatched</button>
+        <button type="button" class="chip" data-hub="favorites">★ Favorites</button>
+        <button type="button" class="chip" data-hub="posts">Posts only</button>
+        <button type="button" class="chip" data-hub="month">Added this month</button>
+      </div></div>
+      <div class="hub-block"><h3>Browse collections</h3><div class="hub-chips" id="hubCollections"></div></div>
+    </section>
 
     <div id="collectionHidePanel" class="collection-hide-panel" hidden><p>Choose collections to hide from your main list and video mix. You can still open a collection directly.</p><div id="collectionHideChoices"></div><button type="button" class="collection-show-all" id="collectionShowAll">Show all collections</button><p class="collection-hide-note">This setting is saved on this device.</p></div>
     <section class="continue" id="continueSection" hidden>
