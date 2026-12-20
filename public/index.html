@@ -156,6 +156,8 @@ try {
         <button class="chip" data-platform="web">Web</button>
       </div>
       </div>
+      <button class="chip" id="shuffleBtn" type="button" title="Play something random">⇄ Shuffle</button>
+      <button class="chip" id="jumpBtn" type="button" title="Jump to month, collection, tag or platform">Jump to…</button>
       <button class="chip" id="viewModeBtn" type="button" aria-pressed="false" title="Switch grid / list view">☰ List</button>
       <button class="chip collection-hide-toggle" id="collectionHideToggle" type="button" aria-expanded="false" aria-controls="collectionHidePanel" aria-label="Hide collections" title="Hide collections">Collections</button>
       <!-- v34: one slim sort chip replaces the old dropdown row -->
@@ -175,6 +177,17 @@ try {
         <option value="platform">Platform</option>
       </select>
     </div>
+
+    <!-- v47 Cinematic Phase 3: library health -->
+    <section class="health-panel" id="healthPanel" hidden aria-label="Library health">
+      <div class="health-head"><h2>Library health</h2><button type="button" class="shelf-link" id="healthCloseBtn">← Back</button></div>
+      <div class="health-stats" id="healthStats"></div>
+      <div class="health-actions">
+        <button type="button" class="btn btn-primary" id="healthFixThumbsBtn">Fix missing thumbnails</button>
+        <button type="button" class="btn" id="healthDuplicatesBtn">Review possible duplicates</button>
+      </div>
+      <p class="health-note" id="healthNote"></p>
+    </section>
 
     <!-- v46 Cinematic Phase 2: search hub -->
     <section class="search-hub" id="searchHub" hidden aria-label="Search hub">
@@ -212,10 +225,10 @@ try {
       <button class="btn btn-primary" id="emptyAddBtn">+ Add your first links</button>
       <button class="btn btn-primary" id="emptyClearBtn" hidden>Clear everything</button>
     </div>
-    <div class="empty" id="loadingState" role="status">
-      <div class="empty-ico">🎬</div>
-      <h2>Loading your library…</h2>
-      <p>One moment while ReelRoom checks your sign-in and fetches your saved videos.</p>
+    <div class="loading-skeleton" id="loadingState" role="status" aria-label="Loading your library">
+      <div class="skel-hero"></div>
+      <div class="skel-grid"><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div></div>
+      <p>Loading your library…</p>
     </div>
     <div class="empty" id="signedOutState" hidden>
       <div class="empty-ico">🔒</div>
@@ -701,7 +714,7 @@ try {
   <button type="button" class="dk" id="dockLibrary" aria-label="Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="dk-label">Library</span></button>
   <button type="button" class="dk dk-add" id="dockAdd" aria-label="Add link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="dk-label">Add</span></button>
   <button type="button" class="dk" id="dockSearch" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="dk-label">Search</span></button>
-  <button type="button" class="dk dk-jump" id="dockJump" aria-label="Jump to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3"/><path d="M20 17H9l3 3"/></svg><span class="dk-label">Jump to</span></button>
+  <button type="button" class="dk" id="dockHealth" aria-label="Library health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg><span class="dk-label">Health</span></button>
 </nav>
 
 <!-- v45: card actions live in a sheet, not tiny icons on every card -->

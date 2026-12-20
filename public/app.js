@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v46";
+  const REELROOM_VERSION = "v47";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -57,6 +57,7 @@
     topLastY: 0,
     searchOpen: false,
     mediaFilter: "",
+    healthOpen: false,
     monthFilter: "",
     selecting: false,
     selected: new Set(),
@@ -365,6 +366,7 @@
     renderHome(signedOut);
     syncDockNav(signedOut);
     renderSearchHub(signedOut);
+    renderHealth(signedOut);
     $("#resultCount").textContent = `${list.length} of ${state.items.length} link${state.items.length === 1 ? "" : "s"}`;
     updateTopContext(list.length);
     updateScrollUI();
@@ -3329,7 +3331,7 @@
     return !signedOut && !state.loading && !state.loadError && state.items.length > 0 &&
       state.view === "all" && !state.platform && !state.collection && !state.tag && !state.search &&
       !state.mediaFilter && !state.monthFilter &&
-      !state.forYouOpen && !state.selecting;
+      !state.forYouOpen && !state.selecting && !state.healthOpen;
   }
   function shelfCard(item) {
     return `<article class="card shelf-card" data-id="${item.id}" tabindex="0" role="button" aria-label="Play ${esc(displayTitle(item))}">
@@ -3428,6 +3430,52 @@
     $("#hubCollections").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 12)
       .map(([c, n]) => `<button type="button" class="chip" data-hub-col="${esc(c)}">📁 ${esc(c)} <span class="n">${n}</span></button>`).join("") ||
       `<span class="hub-empty">No collections yet</span>`;
+  }
+  // ---- v47 Cinematic Phase 3: library health + shuffle ----
+  function libraryStats() {
+    const items = state.items;
+    const monthKey = (() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); })();
+    const collections = new Set(items.map((i) => i.collection).filter(Boolean));
+    return {
+      total: items.length,
+      facebook: items.filter((i) => i.platform === "facebook").length,
+      watchedPct: items.length ? Math.round(100 * items.filter((i) => i.watched || i.last_opened_at).length / items.length) : 0,
+      thisMonth: items.filter((i) => String(i.created_at || "").startsWith(monthKey)).length,
+      collections: collections.size,
+      missingThumbs: items.filter((i) => !i.thumbnail_url && !i.thumbnail_custom && !isLinkItem(i)).length,
+      duplicates: duplicateGroups(items).reduce((n, g) => n + g.length, 0),
+    };
+  }
+  function renderHealth(signedOut) {
+    const panel = $("#healthPanel"); if (!panel) return;
+    const show = !signedOut && state.healthOpen && state.items.length > 0;
+    panel.hidden = !show;
+    if (show) { const g = $("#grid"); if (g) g.hidden = true; const c = $("#continueSection"); if (c) c.hidden = true; }
+    const healthBtn = $("#dockHealth");
+    if (healthBtn) { healthBtn.classList.toggle("dk-on", show); healthBtn.setAttribute("aria-current", show ? "page" : "false"); }
+    if (!show) return;
+    const s = libraryStats();
+    const stat = (value, label, pct) => `<div class="health-stat"><b>${value}</b><span>${label}</span>${pct !== undefined ? `<div class="health-bar"><i style="width:${pct}%"></i></div>` : ""}</div>`;
+    $("#healthStats").innerHTML =
+      stat(s.total, "saved links") +
+      stat(s.watchedPct + "%", "opened or watched", s.watchedPct) +
+      stat(s.thisMonth, "added this month") +
+      stat(s.collections, "collections") +
+      stat(s.missingThumbs, "missing thumbnails") +
+      stat(s.duplicates, "possible duplicates");
+    const fix = $("#healthFixThumbsBtn");
+    if (fix) { fix.disabled = s.missingThumbs === 0; fix.textContent = s.missingThumbs ? `Fix ${s.missingThumbs} missing thumbnail${s.missingThumbs === 1 ? "" : "s"}` : "All thumbnails present ✓"; }
+  }
+  function openHealth() { state.healthOpen = true; if (state.forYouOpen) closeForYou(); render(); scrollToTop(); }
+  function closeHealth() { state.healthOpen = false; render(); }
+  function shufflePlay() {
+    const pool = state.items.filter((i) => !isLinkItem(i) && !collectionIsHidden(i));
+    if (!pool.length) { toast("Nothing to shuffle yet"); return; }
+    const fresh = pool.filter((i) => neverOpened(i));
+    const pickFrom = fresh.length ? fresh : pool;
+    const pick = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+    toast("⇄ Shuffle: " + displayTitle(pick).slice(0, 60));
+    openPlayer(pick.id, true);
   }
   function syncDockNav(signedOut) {
     const home = $("#dockHome"), lib = $("#dockLibrary");
@@ -4239,7 +4287,7 @@
     const dock = $("#dock");
     if (dock) {
       dock.addEventListener("focusin", () => { state.dockHidden = false; dock.classList.remove("dock-hidden"); });
-      $("#dockHome").addEventListener("click", () => { if (state.forYouOpen) closeForYou(); state.view = "all"; state.platform = ""; state.collection = ""; state.tag = ""; state.search = ""; $("#searchInput").value = ""; render(); closeSidebar(); scrollToTop(); });
+      $("#dockHome").addEventListener("click", () => { state.healthOpen = false; if (state.forYouOpen) closeForYou(); state.view = "all"; state.platform = ""; state.collection = ""; state.tag = ""; state.search = ""; $("#searchInput").value = ""; render(); closeSidebar(); scrollToTop(); });
       $("#dockSearch").addEventListener("click", () => { scrollToTop(); openTopSearch(); });
       $("#dockAdd").addEventListener("click", openAddFromTap);
       const dockLibrary = $("#dockLibrary");
@@ -4273,6 +4321,35 @@
       });
       const searchInputEl = $("#searchInput");
       if (searchInputEl) searchInputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { rememberSearch(searchInputEl.value); renderSearchHub(state.authed === false); } });
+      const dockHealth = $("#dockHealth");
+      if (dockHealth) dockHealth.addEventListener("click", () => { if (state.healthOpen) closeHealth(); else openHealth(); });
+      const healthClose = $("#healthCloseBtn");
+      if (healthClose) healthClose.addEventListener("click", closeHealth);
+      const healthDup = $("#healthDuplicatesBtn");
+      if (healthDup) healthDup.addEventListener("click", () => { state.healthOpen = false; state.view = "duplicates"; state.platform = ""; state.collection = ""; state.tag = ""; state.search = ""; const si = $("#searchInput"); if (si) si.value = ""; render(); scrollToTop(); });
+      const healthFix = $("#healthFixThumbsBtn");
+      if (healthFix) healthFix.addEventListener("click", async () => {
+        healthFix.disabled = true;
+        const note = $("#healthNote");
+        try {
+          let remaining = 1, rounds = 0;
+          while (remaining > 0 && rounds < 6) {
+            rounds++;
+            if (note) note.textContent = "Asking Facebook for the missing pictures… batch " + rounds;
+            const res = await api("/api/refresh-pending", { method: "POST" });
+            remaining = Number(res?.remaining) || 0;
+            if (!res?.refreshed) break;
+          }
+          await loadItems();
+          const s = libraryStats();
+          if (note) note.textContent = s.missingThumbs ? `${s.missingThumbs} still missing — Facebook may not show those publicly. They retry daily on their own.` : "All thumbnails recovered ✓";
+        } catch { if (note) note.textContent = "That didn't finish — try again in a moment."; }
+        renderHealth(state.authed === false);
+      });
+      const shuffleBtn = $("#shuffleBtn");
+      if (shuffleBtn) shuffleBtn.addEventListener("click", shufflePlay);
+      const jumpBtn = $("#jumpBtn");
+      if (jumpBtn) jumpBtn.addEventListener("click", () => { if (state.forYouOpen) closeForYou(); state.healthOpen = false; openJump(); });
       const homeForYouBtn = $("#homeForYouBtn");
       if (homeForYouBtn) homeForYouBtn.addEventListener("click", () => { const b = $("#fyStart"); if (b) b.click(); });
       // v45: card action sheet
