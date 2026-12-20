@@ -111,6 +111,13 @@ try {
       <button class="btn btn-small" id="clearDemoBtn">Clear demo</button>
     </div>
 
+    <!-- v45 Cinematic Phase 1: Home shelves above the wall -->
+    <section class="home-shelves" id="homeShelves" hidden aria-label="Home">
+      <div class="home-hero" id="homeHero"></div>
+      <div class="shelf"><div class="shelf-head"><h2>For You</h2><span>rediscover forgotten saves</span><button type="button" class="shelf-link" id="homeForYouBtn">Explore →</button></div><div class="shelf-rail" id="homeForYouRail"></div></div>
+      <div class="shelf"><div class="shelf-head"><h2>Unwatched gems</h2><span>saved, never opened</span></div><div class="shelf-rail" id="homeUnwatchedRail"></div></div>
+    </section>
+
     <section class="for-you-invite" id="fyInvite" aria-label="Discover saved videos">
       <div><span class="fy-eyebrow">✦ YOUR SAVED VIDEOS, REDISCOVERED</span><h2>For You</h2><p>A fresh mix of videos you’ve saved.</p></div>
       <button class="fy-start" id="fyStart" type="button">Explore For You <span aria-hidden="true">→</span></button>
@@ -675,14 +682,23 @@ try {
   <button type="button" class="clip-x" id="clipDismissBtn" aria-label="Dismiss">✕</button>
 </div>
 
-<!-- v24 B: ultra-minimal auto-hide dock -->
-<nav class="dock" id="dock" aria-label="Quick actions">
-  <button type="button" class="dk" id="dockHome" title="Home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></button>
-  <button type="button" class="dk" id="dockSearch" title="Search" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-  <button type="button" class="dk dk-jump" id="dockJump" title="Jump to…" aria-label="Jump to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3"/><path d="M20 17H9l3 3"/></svg></button>
-  <button type="button" class="dk dk-add" id="dockAdd" title="Add link" aria-label="Add link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button type="button" class="dk" id="dockTop" title="Back to top" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
+<!-- v45: labelled bottom navigation (was the icon-only dock) -->
+<nav class="dock" id="dock" aria-label="Main">
+  <button type="button" class="dk" id="dockHome" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span class="dk-label">Home</span></button>
+  <button type="button" class="dk" id="dockLibrary" aria-label="Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="dk-label">Library</span></button>
+  <button type="button" class="dk dk-add" id="dockAdd" aria-label="Add link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="dk-label">Add</span></button>
+  <button type="button" class="dk" id="dockSearch" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="dk-label">Search</span></button>
+  <button type="button" class="dk dk-jump" id="dockJump" aria-label="Jump to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3"/><path d="M20 17H9l3 3"/></svg><span class="dk-label">Jump to</span></button>
 </nav>
+
+<!-- v45: card actions live in a sheet, not tiny icons on every card -->
+<div class="sheet-backdrop" id="cardSheetBackdrop" hidden></div>
+<div class="card-sheet" id="cardSheet" hidden role="dialog" aria-modal="true" aria-label="Video actions">
+  <button type="button" class="sheet-x" id="cardSheetClose" aria-label="Close">✕</button>
+  <h3 id="cardSheetTitle"></h3>
+  <p id="cardSheetMeta"></p>
+  <div class="sheet-actions" id="cardSheetActions"></div>
+</div>
 
 <button class="to-top" id="toTopBtn" title="Back to top" aria-label="Back to top" hidden>↑</button>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastText"></span><button class="toast-action" id="toastAction" hidden></button></div>
