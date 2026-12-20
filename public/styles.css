@@ -1643,3 +1643,26 @@ body.list-view .group-grid .card .thumb { flex: 0 0 148px; aspect-ratio: 16 / 10
 body.list-view .group-grid .card-body { flex: 1; min-width: 0; align-self: center; }
 body.list-view .group-grid .card-title { -webkit-line-clamp: 3; }
 @media (max-width: 560px) { body.list-view .group-grid .card .thumb { flex-basis: 118px; } }
+
+/* ===== v47 Cinematic Phase 3: library health, shuffle, skeletons ===== */
+.health-panel { margin: 4px 0 18px; }
+.health-head { display: flex; align-items: baseline; gap: 12px; }
+.health-head h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.health-head .shelf-link { margin-left: auto; }
+.health-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+@media (min-width: 720px) { .health-stats { grid-template-columns: repeat(3, 1fr); } }
+.health-stat { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+.health-stat b { font-size: 23px; letter-spacing: -.02em; }
+.health-stat span { display: block; color: var(--text-dim); font-size: 11.5px; margin-top: 2px; }
+.health-bar { height: 6px; border-radius: 999px; background: var(--bg-hover); margin-top: 9px; overflow: hidden; }
+.health-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.health-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+.health-note { font-size: 13px; color: var(--text-dim); min-height: 18px; }
+.loading-skeleton { padding: 6px 0 20px; }
+.loading-skeleton p { text-align: center; color: var(--text-faint); font-size: 13px; }
+.skel-hero, .skel-card { border-radius: 20px; background: linear-gradient(100deg, var(--bg-elev) 40%, var(--bg-hover) 50%, var(--bg-elev) 60%); background-size: 200% 100%; animation: skel-shine 1.3s infinite; }
+.skel-hero { height: 180px; margin-bottom: 16px; }
+.skel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.skel-card { height: 120px; }
+@keyframes skel-shine { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel-hero, .skel-card, .card-sheet { animation: none; } }

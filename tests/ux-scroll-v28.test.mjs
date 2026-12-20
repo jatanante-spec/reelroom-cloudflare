@@ -29,7 +29,7 @@ test("right-edge rail scrubber with bubble + thumb", () => {
 });
 
 test("jump navigator sheet reaches sections/collections/tags/platforms", () => {
-  for (const id of ["jumpModal", "jumpGroups", "jumpCols", "jumpTags", "jumpPlats", "dockJump"]) assert.ok(html.includes(`id="${id}"`), "missing #" + id);
+  for (const id of ["jumpModal", "jumpGroups", "jumpCols", "jumpTags", "jumpPlats", "jumpBtn"]) assert.ok(html.includes(`id="${id}"`), "missing #" + id);
   assert.match(appjs, /function openJump\(\)/);
   assert.match(appjs, /function renderJump\(\)/);
   assert.match(appjs, /function jumpToGroup\(idx\)/);

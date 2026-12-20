@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, "public", p), "utf8");
 const html = read("index.html"), appjs = read("app.js"), css = read("styles.css");
 
-test("the app says v45", () => assert.match(appjs, /const REELROOM_VERSION = "v46";/));
+test("the app says v45", () => assert.match(appjs, /const REELROOM_VERSION = "v47";/));
 
 test("Home shelves exist and only show on the unfiltered home view", () => {
   for (const id of ["homeShelves", "homeHero", "homeForYouRail", "homeUnwatchedRail"]) assert.ok(html.includes(`id="${id}"`), "missing #" + id);
@@ -19,7 +19,7 @@ test("Home shelves exist and only show on the unfiltered home view", () => {
 });
 
 test("bottom navigation is labelled with an active state", () => {
-  for (const label of ["Home", "Library", "Add", "Search", "Jump to"]) assert.ok(html.includes(`<span class="dk-label">${label}</span>`), "missing label " + label);
+  for (const label of ["Home", "Library", "Add", "Search", "Health"]) assert.ok(html.includes(`<span class="dk-label">${label}</span>`), "missing label " + label);
   assert.match(appjs, /function syncDockNav\(signedOut\)/);
   assert.match(css, /\.dk-on \{/);
 });

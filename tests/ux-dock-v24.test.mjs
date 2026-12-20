@@ -12,7 +12,7 @@ const css = read("styles.css");
 const manifest = JSON.parse(read("manifest.webmanifest"));
 
 test("B: labelled bottom nav with Home/Library/Add/Search/Jump (v45)", () => {
-  for (const id of ["dock", "dockHome", "dockLibrary", "dockSearch", "dockAdd", "dockJump"]) assert.ok(html.includes(`id="${id}"`), "missing #" + id);
+  for (const id of ["dock", "dockHome", "dockLibrary", "dockSearch", "dockAdd", "dockHealth"]) assert.ok(html.includes(`id="${id}"`), "missing #" + id);
   assert.match(appjs, /function updateDock\(\)/);
   assert.match(appjs, /dock\.classList\.toggle\("dock-hidden", hide && !blocked\);/);
   assert.match(appjs, /if \(tvEnabled\(\)\) hide = false;/); // TV never auto-hides
