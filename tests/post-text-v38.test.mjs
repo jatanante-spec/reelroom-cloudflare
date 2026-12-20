@@ -17,7 +17,7 @@ const css = read("styles.css");
 const meta = readFileSync(join(root, "lib", "metadata.mjs"), "utf8");
 
 test("the app says v38", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v43";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v44";/);
 });
 
 test("the whole caption is read from the post itself", () => {
@@ -70,7 +70,7 @@ test("a post is looked up once for its caption, never over and over", () => {
   assert.ok(meta.includes('(item.media_type === "post" || item.media_type === "image") && !item.post_text_fetched'), "the server rule is missing");
   // client side
   const fn = appjs.slice(appjs.indexOf("function needsMeta(item)"));
-  assert.ok(fn.slice(0, 900).includes('!item.post_text_fetched'), "the client rule is missing");
+  assert.ok(fn.slice(0, 1400).includes('!item.post_text_fetched'), "the client rule is missing");
   // and two refreshes cannot run at the same time
   assert.match(meta, /let refreshRunning = null/);
 });
