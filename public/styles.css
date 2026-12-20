@@ -1629,3 +1629,17 @@ body.selecting .sheet-tool { display: none; }
   border-radius: 999px; padding: 10px 15px; font-size: 13.5px; cursor: pointer; min-height: 42px;
 }
 .sheet-actions .sheet-danger { color: #ff7a7a; }
+
+/* ===== v46 Cinematic Phase 2: search hub + list view ===== */
+.search-hub { margin: 4px 0 16px; padding: 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--bg-elev); }
+.hub-block + .hub-block { margin-top: 14px; }
+.hub-block h3 { margin: 0 0 9px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); }
+.hub-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hub-chips .chip .n { background: var(--bg-hover); color: var(--text-dim); border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 650; margin-left: 4px; }
+.hub-empty { font-size: 13px; color: var(--text-faint); }
+body.list-view .group-grid { grid-template-columns: 1fr !important; }
+body.list-view .group-grid .card { display: flex; align-items: stretch; }
+body.list-view .group-grid .card .thumb { flex: 0 0 148px; aspect-ratio: 16 / 10; height: auto; }
+body.list-view .group-grid .card-body { flex: 1; min-width: 0; align-self: center; }
+body.list-view .group-grid .card-title { -webkit-line-clamp: 3; }
+@media (max-width: 560px) { body.list-view .group-grid .card .thumb { flex-basis: 118px; } }

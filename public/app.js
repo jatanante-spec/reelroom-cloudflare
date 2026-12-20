@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v45";
+  const REELROOM_VERSION = "v46";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -56,6 +56,8 @@
     topHidden: false,
     topLastY: 0,
     searchOpen: false,
+    mediaFilter: "",
+    monthFilter: "",
     selecting: false,
     selected: new Set(),
     orgIds: [],
@@ -328,6 +330,8 @@
     if (state.platform) list = list.filter((i) => i.platform === state.platform);
     if (state.collection) list = list.filter((i) => i.collection === state.collection);
     if (state.tag) list = list.filter((i) => (i.tags || []).some((t) => t.toLowerCase() === state.tag.toLowerCase()));
+    if (state.mediaFilter === "posts") list = list.filter((i) => isPostItem(i));
+    if (state.monthFilter) list = list.filter((i) => String(i.created_at || "").startsWith(state.monthFilter));
     if (state.search) {
       const q = state.search.toLowerCase();
       list = list.filter((i) =>
@@ -360,6 +364,7 @@
     renderContinue();
     renderHome(signedOut);
     syncDockNav(signedOut);
+    renderSearchHub(signedOut);
     $("#resultCount").textContent = `${list.length} of ${state.items.length} link${state.items.length === 1 ? "" : "s"}`;
     updateTopContext(list.length);
     updateScrollUI();
@@ -428,6 +433,7 @@
   }
   function clearEverything() {
     state.view = "all"; state.platform = ""; state.collection = ""; state.tag = ""; state.search = "";
+    state.mediaFilter = ""; state.monthFilter = "";
     const input = $("#searchInput"); if (input) input.value = "";
     render(); scrollToTop();
   }
@@ -563,6 +569,8 @@
     if (state.collection) parts.push({ label: `Collection: ${state.collection}`, clear: () => { state.collection = ""; } });
     if (state.tag) parts.push({ label: `#${state.tag}`, clear: () => { state.tag = ""; } });
     if (state.search) parts.push({ label: `Search: “${state.search}”`, clear: () => { state.search = ""; $("#searchInput").value = ""; } });
+    if (state.mediaFilter === "posts") parts.push({ label: "Posts only", clear: () => { state.mediaFilter = ""; } });
+    if (state.monthFilter) parts.push({ label: "Added this month", clear: () => { state.monthFilter = ""; } });
     const wrap = $("#activeFilters");
     wrap.innerHTML = parts.map((p, idx) => `<span class="filter-tag">${esc(p.label)} <button data-idx="${idx}" aria-label="Remove filter">✕</button></span>`).join("");
     wrap.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { parts[+b.dataset.idx].clear(); render(); }));
@@ -2777,7 +2785,7 @@
   function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch { return {}; } }
   const prefs = Object.assign({ tvMode: null, theatre: false, autoplay: true, advanceSecs: 0, continueClearedAt: null,
     shuffle: false, soundRemember: true, autoResume: true, backGuard: "smart", swipeNav: "edges", reelsMode: false,
-    igFullPost: false, compact: false, theme: "mono", showDetails: true, igAdjust: { reel: { zoom: 1, dy: 0 }, post: { zoom: 1, dy: 0 } } }, loadPrefs());
+    igFullPost: false, compact: false, theme: "mono", showDetails: true, viewMode: "grid", recentSearches: [], igAdjust: { reel: { zoom: 1, dy: 0 }, post: { zoom: 1, dy: 0 } } }, loadPrefs());
   if (!prefs.igAdjust || !prefs.igAdjust.reel) prefs.igAdjust = { reel: { zoom: 1, dy: 0 }, post: { zoom: 1, dy: 0 } };
   // v17: the old v16 default was "ask" for every platform. Move that default to
   // Smart once; explicit user choices made after this migration are preserved.
@@ -3320,6 +3328,7 @@
   function homeVisible(signedOut) {
     return !signedOut && !state.loading && !state.loadError && state.items.length > 0 &&
       state.view === "all" && !state.platform && !state.collection && !state.tag && !state.search &&
+      !state.mediaFilter && !state.monthFilter &&
       !state.forYouOpen && !state.selecting;
   }
   function shelfCard(item) {
@@ -3391,6 +3400,34 @@
     sheetItemId = null;
     const s = $("#cardSheet"), b = $("#cardSheetBackdrop");
     if (s) s.hidden = true; if (b) b.hidden = true;
+  }
+  // ---- v46 Cinematic Phase 2: search hub + grid/list ----
+  function applyViewMode() {
+    const list = prefs.viewMode === "list";
+    document.body.classList.toggle("list-view", list);
+    const b = $("#viewModeBtn");
+    if (b) { b.textContent = list ? "▦ Grid" : "☰ List"; b.setAttribute("aria-pressed", String(list)); }
+  }
+  function rememberSearch(q) {
+    q = String(q || "").trim(); if (q.length < 2) return;
+    const recent = (Array.isArray(prefs.recentSearches) ? prefs.recentSearches : []).filter((r) => r.toLowerCase() !== q.toLowerCase());
+    recent.unshift(q);
+    prefs.recentSearches = recent.slice(0, 8);
+    savePrefs();
+  }
+  function renderSearchHub(signedOut) {
+    const hub = $("#searchHub"); if (!hub) return;
+    const show = !signedOut && state.searchOpen && !state.search && state.items.length > 0;
+    hub.hidden = !show;
+    if (!show) return;
+    const recent = Array.isArray(prefs.recentSearches) ? prefs.recentSearches : [];
+    $("#hubRecentBlock").hidden = recent.length === 0;
+    $("#hubRecent").innerHTML = recent.map((r) => `<button type="button" class="chip" data-recent="${esc(r)}">⌕ ${esc(r)}</button>`).join("");
+    const counts = {};
+    state.items.forEach((i) => { if (i.collection) counts[i.collection] = (counts[i.collection] || 0) + 1; });
+    $("#hubCollections").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 12)
+      .map(([c, n]) => `<button type="button" class="chip" data-hub-col="${esc(c)}">📁 ${esc(c)} <span class="n">${n}</span></button>`).join("") ||
+      `<span class="hub-empty">No collections yet</span>`;
   }
   function syncDockNav(signedOut) {
     const home = $("#dockHome"), lib = $("#dockLibrary");
@@ -3776,12 +3813,15 @@
   }
   function openTopSearch() {
     state.searchOpen = true;
+    renderSearchHub(state.authed === false);
     document.body.classList.add("search-open");
     document.body.classList.remove("top-hidden");
     setTimeout(() => { const si = $("#searchInput"); if (si) si.focus(); }, 30);
   }
   function closeTopSearch() {
+    rememberSearch(state.search);
     state.searchOpen = false;
+    const hub = $("#searchHub"); if (hub) hub.hidden = true;
     document.body.classList.remove("search-open");
     updateTopbar();
   }
@@ -4208,6 +4248,31 @@
         state.view = "all"; render(); closeSidebar();
         const grid = $("#grid"); if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
       });
+      const viewModeBtn = $("#viewModeBtn");
+      if (viewModeBtn) viewModeBtn.addEventListener("click", () => { prefs.viewMode = prefs.viewMode === "list" ? "grid" : "list"; savePrefs(); applyViewMode(); });
+      applyViewMode();
+      const searchHub = $("#searchHub");
+      if (searchHub) searchHub.addEventListener("click", (e) => {
+        const recent = e.target.closest("[data-recent]");
+        const col = e.target.closest("[data-hub-col]");
+        const filter = e.target.closest("[data-hub]");
+        if (recent) {
+          state.search = recent.dataset.recent;
+          const si = $("#searchInput"); if (si) si.value = state.search;
+          render(); return;
+        }
+        if (col) { state.collection = col.dataset.hubCol; state.view = "all"; closeTopSearch(); render(); scrollToTop(); return; }
+        if (filter) {
+          const kind = filter.dataset.hub;
+          if (kind === "unwatched") state.view = "unwatched";
+          else if (kind === "favorites") state.view = "favorites";
+          else if (kind === "posts") state.mediaFilter = state.mediaFilter === "posts" ? "" : "posts";
+          else if (kind === "month") { const d = new Date(); const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); state.monthFilter = state.monthFilter === key ? "" : key; }
+          closeTopSearch(); render(); scrollToTop();
+        }
+      });
+      const searchInputEl = $("#searchInput");
+      if (searchInputEl) searchInputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { rememberSearch(searchInputEl.value); renderSearchHub(state.authed === false); } });
       const homeForYouBtn = $("#homeForYouBtn");
       if (homeForYouBtn) homeForYouBtn.addEventListener("click", () => { const b = $("#fyStart"); if (b) b.click(); });
       // v45: card action sheet
