@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v44";
+  const REELROOM_VERSION = "v45";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -358,6 +358,8 @@
     renderActiveFilters();
     renderGrid(list);
     renderContinue();
+    renderHome(signedOut);
+    syncDockNav(signedOut);
     $("#resultCount").textContent = `${list.length} of ${state.items.length} link${state.items.length === 1 ? "" : "s"}`;
     updateTopContext(list.length);
     updateScrollUI();
@@ -633,6 +635,7 @@
       <article class="card ${state.lastAddedId === item.id ? "just-added" : ""} ${state.selected.has(item.id) ? "selected" : ""}" data-id="${item.id}" tabindex="0" role="button" ${state.selecting ? `aria-pressed="${state.selected.has(item.id)}" aria-label="Select ${esc(displayTitle(item))}"` : `aria-label="Play ${esc(displayTitle(item))}"`} >
         <span class="selbox" aria-hidden="true">✓</span>
         <button class="org-tool" data-act="org" title="Organize (collection / tags)" aria-label="Organize">🏷</button>
+        <button class="sheet-tool" data-act="sheet" title="Actions" aria-label="Actions for ${esc(displayTitle(item))}">⋯</button>
         ${thumbHtml(item)}
         <div class="card-body">
           <h3 class="card-title">${esc(displayTitle(item))}</h3>
@@ -673,6 +676,7 @@
           if (actBtn.dataset.act === "edit") openEdit(item);
           if (actBtn.dataset.act === "delete") deleteItem(item);
           if (actBtn.dataset.act === "org") openOrg([id]);
+          if (actBtn.dataset.act === "sheet") openCardSheet(item);
           return;
         }
         if (state.selecting) { toggleSel(id); return; }
@@ -3312,6 +3316,92 @@
     else setUpnextStatus(`${PLATFORM_LABEL[item.platform]} doesn't report endings — set a timer above, or press ›.`);
   }
 
+  // ---- v45 Cinematic Phase 1: Home shelves, card sheet, labelled nav ----
+  function homeVisible(signedOut) {
+    return !signedOut && !state.loading && !state.loadError && state.items.length > 0 &&
+      state.view === "all" && !state.platform && !state.collection && !state.tag && !state.search &&
+      !state.forYouOpen && !state.selecting;
+  }
+  function shelfCard(item) {
+    return `<article class="card shelf-card" data-id="${item.id}" tabindex="0" role="button" aria-label="Play ${esc(displayTitle(item))}">
+      ${thumbHtml(item)}
+      <div class="card-body"><h3 class="card-title">${esc(displayTitle(item))}</h3>
+      <div class="card-author">${esc(PLATFORM_LABEL[item.platform] || item.platform)}${item.collection ? " · 📁 " + esc(item.collection) : ""}</div></div>
+    </article>`;
+  }
+  function renderHome(signedOut) {
+    const sec = $("#homeShelves"); if (!sec) return;
+    const show = homeVisible(signedOut);
+    sec.hidden = !show;
+    const invite = $("#fyInvite"); if (invite) invite.hidden = show || signedOut || state.forYouOpen || !state.items.length;
+    if (!show) return;
+    const heroItem = continueItems()[0] || state.items.find((i) => neverOpened(i) && !isLinkItem(i)) || state.items[0];
+    const hero = $("#homeHero");
+    if (hero && heroItem) {
+      const thumb = thumbnailFor(heroItem);
+      const pct = Math.round(Math.min(1, Number(heroItem.progress) || 0) * 100);
+      hero.style.backgroundImage = thumb ? `linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.78)), url("${thumb.replace(/"/g, "%22")}")` : "";
+      hero.innerHTML = `<span class="hero-k">${continueItems().length ? "Continue watching" : "Start watching"}</span>
+        <h2>${esc(displayTitle(heroItem))}</h2>
+        <p>${esc(PLATFORM_LABEL[heroItem.platform] || heroItem.platform)}${pct > 2 && !heroItem.watched ? " · " + pct + "% watched" : ""}${heroItem.collection ? " · 📁 " + esc(heroItem.collection) : ""}</p>
+        <div class="hero-actions"><button type="button" class="hero-play" data-hero="play">▶ ${pct > 2 && !heroItem.watched ? "Resume" : "Play"}</button>
+        <button type="button" class="hero-ghost" data-hero="details">Details</button></div>`;
+      hero.querySelectorAll("[data-hero]").forEach((b) => b.addEventListener("click", () => {
+        if (b.dataset.hero === "play") { if (isLinkItem(heroItem)) openLink(heroItem.id); else openPlayer(heroItem.id, true); }
+        else openCardSheet(heroItem);
+      }));
+    }
+    const byId = new Map(state.items.map((i) => [i.id, i]));
+    const forYou = buildForYou("mix").slice(0, 10).map((e) => byId.get(e.id)).filter(Boolean);
+    const unwatched = state.items.filter((i) => neverOpened(i) && !collectionIsHidden(i)).slice(0, 10);
+    const fill = (sel, items) => {
+      const rail = $(sel); if (!rail) return;
+      rail.innerHTML = items.map(shelfCard).join("");
+      rail.querySelectorAll(".card").forEach((card) => {
+        const open = () => { const it = byId.get(card.dataset.id); if (it && isLinkItem(it)) openLink(it.id); else openPlayer(card.dataset.id, true); };
+        card.addEventListener("click", open);
+        card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+      });
+      const shelf = rail.closest(".shelf"); if (shelf) shelf.hidden = items.length === 0;
+    };
+    fill("#homeForYouRail", forYou);
+    fill("#homeUnwatchedRail", unwatched);
+  }
+  let sheetItemId = null;
+  function openCardSheet(item) {
+    if (!item) return;
+    sheetItemId = item.id;
+    $("#cardSheetTitle").textContent = displayTitle(item);
+    const bits = [PLATFORM_LABEL[item.platform] || item.platform, TYPE_LABEL[item.media_type] || item.media_type];
+    if (item.collection) bits.push("📁 " + item.collection);
+    (item.tags || []).slice(0, 4).forEach((t) => bits.push("#" + t));
+    $("#cardSheetMeta").textContent = bits.join(" · ");
+    $("#cardSheetActions").innerHTML = `
+      <button type="button" data-sheet="play">▶ ${isLinkItem(item) ? "Open" : "Play"}</button>
+      <button type="button" data-sheet="fav">${item.favorite ? "★ Favorited" : "☆ Favorite"}</button>
+      <button type="button" data-sheet="org">🏷 Organize</button>
+      <button type="button" data-sheet="edit">✎ Edit</button>
+      <button type="button" data-sheet="original">↗ Original</button>
+      <button type="button" data-sheet="delete" class="sheet-danger">🗑 Delete</button>`;
+    $("#cardSheetBackdrop").hidden = false;
+    $("#cardSheet").hidden = false;
+    $("#cardSheetClose").focus({ preventScroll: true });
+  }
+  function closeCardSheet() {
+    sheetItemId = null;
+    const s = $("#cardSheet"), b = $("#cardSheetBackdrop");
+    if (s) s.hidden = true; if (b) b.hidden = true;
+  }
+  function syncDockNav(signedOut) {
+    const home = $("#dockHome"), lib = $("#dockLibrary");
+    if (!home || !lib) return;
+    const onHome = homeVisible(signedOut);
+    home.classList.toggle("dk-on", onHome);
+    lib.classList.toggle("dk-on", !onHome && !signedOut);
+    home.setAttribute("aria-current", onHome ? "page" : "false");
+    lib.setAttribute("aria-current", !onHome && !signedOut ? "page" : "false");
+  }
+
   // ---- continue watching ----
   function continueItems() {
     const cut = prefs.continueClearedAt ? Date.parse(prefs.continueClearedAt) : 0;
@@ -4112,7 +4202,30 @@
       $("#dockHome").addEventListener("click", () => { if (state.forYouOpen) closeForYou(); state.view = "all"; state.platform = ""; state.collection = ""; state.tag = ""; state.search = ""; $("#searchInput").value = ""; render(); closeSidebar(); scrollToTop(); });
       $("#dockSearch").addEventListener("click", () => { scrollToTop(); openTopSearch(); });
       $("#dockAdd").addEventListener("click", openAddFromTap);
-      $("#dockTop").addEventListener("click", scrollToTop);
+      const dockLibrary = $("#dockLibrary");
+      if (dockLibrary) dockLibrary.addEventListener("click", () => {
+        if (state.forYouOpen) closeForYou();
+        state.view = "all"; render(); closeSidebar();
+        const grid = $("#grid"); if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      const homeForYouBtn = $("#homeForYouBtn");
+      if (homeForYouBtn) homeForYouBtn.addEventListener("click", () => { const b = $("#fyStart"); if (b) b.click(); });
+      // v45: card action sheet
+      const sheetClose = $("#cardSheetClose"), sheetBackdrop = $("#cardSheetBackdrop"), sheetActions = $("#cardSheetActions");
+      if (sheetClose) sheetClose.addEventListener("click", closeCardSheet);
+      if (sheetBackdrop) sheetBackdrop.addEventListener("click", closeCardSheet);
+      if (sheetActions) sheetActions.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-sheet]"); if (!btn) return;
+        const item = state.items.find((i) => i.id === sheetItemId); if (!item) { closeCardSheet(); return; }
+        const act = btn.dataset.sheet;
+        closeCardSheet();
+        if (act === "play") { if (isLinkItem(item)) openLink(item.id); else openPlayer(item.id, true); }
+        else if (act === "fav") toggleFav(item);
+        else if (act === "org") openOrg([item.id]);
+        else if (act === "edit") openEdit(item);
+        else if (act === "delete") deleteItem(item);
+        else if (act === "original") { const u = bestUrl(item); if (u) window.open(u, "_blank", "noopener"); }
+      });
     }
     // v24 C: chip + clipboard watch
     const clipAdd = $("#clipAddBtn");
@@ -4488,6 +4601,7 @@
       trapSidebarTab(e);
       if (sidebarOpen() && e.key === "Escape") { closeSidebar(); return; }
       if (e.key === "Escape") {
+        if (!$("#cardSheet").hidden) { closeCardSheet(); return; }
         if (state.backGuardOpen) { hideBackGuard(); return; }
         if (state.moreOpen) { closeFsMore(); return; }
         if (!$("#installModal").hidden) $("#installModal").hidden = true;
