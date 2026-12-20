@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v43";
+  const REELROOM_VERSION = "v44";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -170,7 +170,7 @@
   // Refresh only expiring Facebook CDN pictures, in small batches while open.
   let thumbnailTimer = null;
   function thumbnailDueAt(item) {
-    if (!item || item.platform !== "facebook" || ["post", "image", "page"].includes(item.media_type) || item.thumbnail_custom) return null;
+    if (!item || item.platform !== "facebook" || item.media_type === "page" || item.thumbnail_custom) return null;
     try {
       const u = new URL(item.thumbnail_url || ""), host = u.hostname.toLowerCase();
       if (u.protocol !== "https:" || !(host === "fbcdn.net" || host.endsWith(".fbcdn.net"))) return null;
@@ -207,6 +207,11 @@
     // only an old copy of the details is refreshed, weeks later.
     if (isPostItem(item)) {
       if (item.platform === "facebook" && !item.post_image_checked) return true;
+      // v44: a post still missing its photo retries daily, not never.
+      if (item.platform === "facebook" && !item.thumbnail_url && !item.thumbnail_custom) {
+        const last = Date.parse(item.post_image_attempt_at || "");
+        if (!Number.isFinite(last) || Date.now() - last > 24 * 3600000) return true;
+      }
       if (!item.post_text_fetched && !item.post_text_checked) return true;
       if (!item.metadata_fetched_at) return false;
       const at = Date.parse(item.metadata_fetched_at);

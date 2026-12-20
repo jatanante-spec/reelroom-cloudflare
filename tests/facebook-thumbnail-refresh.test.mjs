@@ -8,7 +8,8 @@ const item=(id,extra={})=>({id,platform:'facebook',media_type:'reel',url:`https:
 test('expiry check is bounded, respects manual pictures and retry delay',()=>{
  assert.ok(facebookThumbnailDueAt(item('1')) < now);assert.equal(facebookThumbnailDueAt(item('1',{thumbnail_custom:true})),null);
  assert.equal(facebookThumbnailDueAt(item('1',{thumbnail_url:'https://evil.fbcdn.net.example/x?oe=12345678'})),null);
- assert.equal(facebookThumbnailDueAt(item('1',{media_type:'post'})),null);
+ assert.ok(facebookThumbnailDueAt(item('1',{media_type:'post'})) < now); // v44: post photos expire too
+ assert.equal(facebookThumbnailDueAt(item('1',{media_type:'page'})),null);
  assert.ok(facebookThumbnailDueAt(item('1',{thumbnail_refresh_attempt_at:new Date().toISOString()}))>now+11*3600000);
 });
 test('repair changes only signed thumbnail; batch cap and retry after failure',async()=>{
