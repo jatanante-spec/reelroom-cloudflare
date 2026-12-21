@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v50";
+  const REELROOM_VERSION = "v51";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -3720,6 +3720,13 @@
     rail.querySelectorAll(".tick").forEach((t) => t.addEventListener("click", (e) => { e.stopPropagation(); jumpToGroup(Number(t.dataset.idx)); }));
     updateRail();
   }
+  let railFadeTimer = null;
+  function showRail() {
+    const rail = $("#jumpRail"); if (!rail) return;
+    rail.classList.add("rail-visible");
+    clearTimeout(railFadeTimer);
+    railFadeTimer = setTimeout(() => rail.classList.remove("rail-visible"), 1400);
+  }
   function updateRail() {
     const rail = $("#jumpRail"); if (!rail || !state.groups.length) return;
     const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -3826,6 +3833,7 @@
     updateDock();
     updateTopbar();
     updateRail();
+    if (state.groups.length > 1) showRail();
   }
 
   // ---- v24 B: ultra-minimal auto-hide dock ----
@@ -4202,7 +4210,7 @@
     const rail = $("#jumpRail");
     if (rail) {
       let dragging = false;
-      rail.addEventListener("pointerdown", (e) => { dragging = true; try { rail.setPointerCapture(e.pointerId); } catch {} scrubRail(e.clientY); });
+      rail.addEventListener("pointerdown", (e) => { dragging = true; showRail(); try { rail.setPointerCapture(e.pointerId); } catch {} scrubRail(e.clientY); });
       rail.addEventListener("pointermove", (e) => { if (dragging) scrubRail(e.clientY); });
       const stop = () => { dragging = false; const b = $("#railBubble"); if (b) b.style.display = "none"; };
       rail.addEventListener("pointerup", stop);

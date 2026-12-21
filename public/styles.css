@@ -1696,3 +1696,22 @@ body.compact .sheet-tool { width: 28px; height: 28px; top: 5px; right: 5px; font
 
 /* v49: duplicate cards — long titles must not bleed over the author line */
 body.compact .card-title { max-height: 2.6em; }
+
+/* ===== v51 Fade-in month rail (option A) =====
+   No reserved black strip: the grid uses the full width and the rail
+   floats over the right edge, appearing while scrolling or dragging
+   and fading away when idle. */
+body.has-rail .main { padding-right: 24px; }
+@media (max-width: 900px) { body.has-rail .main { padding-right: 14px; } }
+body.has-rail .jump-rail {
+  right: 0; width: 26px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s ease;
+  background: linear-gradient(90deg, transparent, rgba(0,0,0,.45));
+}
+body.has-rail .jump-rail.rail-visible,
+body.has-rail .jump-rail:hover,
+body.has-rail .jump-rail:focus-within { opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) {
+  body.has-rail .jump-rail { transition: none; }
+}
