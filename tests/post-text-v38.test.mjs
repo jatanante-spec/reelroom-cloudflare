@@ -17,7 +17,7 @@ const css = read("styles.css");
 const meta = readFileSync(join(root, "lib", "metadata.mjs"), "utf8");
 
 test("the app says v38", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v51";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v52";/);
 });
 
 test("the whole caption is read from the post itself", () => {
@@ -78,8 +78,8 @@ test("a post is looked up once for its caption, never over and over", () => {
 test("a picture post is not a video to play", () => {
   assert.match(appjs, /function isPostItem\(item\)/);
   const fn = appjs.slice(appjs.indexOf("function thumbHtml(item)"));
-  assert.ok(fn.slice(0, 2200).includes("isPostItem(item)"), "the post rule is missing from the card");
-  assert.ok(fn.slice(0, 2200).includes('${post ? "" :'), "a post still gets a play button");
+  assert.ok(fn.slice(0, 3200).includes("isPostItem(item)"), "the post rule is missing from the card");
+  assert.ok(fn.slice(0, 3200).includes('${post ? "" :'), "a post still gets a play button");
 });
 
 test("the player shows the caption above the post", () => {

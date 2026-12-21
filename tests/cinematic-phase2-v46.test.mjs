@@ -8,7 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, "public", p), "utf8");
 const html = read("index.html"), appjs = read("app.js"), css = read("styles.css");
 
-test("the app says v46", () => assert.match(appjs, /const REELROOM_VERSION = "v51";/));
+test("the app says v46", () => assert.match(appjs, /const REELROOM_VERSION = "v52";/));
 
 test("search hub: recent searches, quick filters, collections", () => {
   for (const id of ["searchHub", "hubRecent", "hubFilters", "hubCollections"]) assert.ok(html.includes(`id="${id}"`), "missing #" + id);

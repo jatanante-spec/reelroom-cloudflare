@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v51";
+  const REELROOM_VERSION = "v52";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -180,14 +180,14 @@
       const oe = u.searchParams.get("oe");
       if (!oe || !/^[0-9a-f]{6,12}$/i.test(oe)) return null;
       const last = Date.parse(item.thumbnail_refresh_attempt_at || "") || 0;
-      return Math.max(parseInt(oe, 16) * 1000 - 24 * 3600000, last + 12 * 3600000);
+      return Math.max(parseInt(oe, 16) * 1000 - 24 * 3600000, last + 2 * 3600000);
     } catch { return null; }
   }
   function scheduleFacebookThumbnails(delayOverride) {
     clearTimeout(thumbnailTimer);
     const times = state.items.map(thumbnailDueAt).filter(t => t !== null);
     if (!times.length) return;
-    const wait = delayOverride ?? Math.max(8000, Math.min(30 * 60000, Math.min(...times) - Date.now()));
+    const wait = delayOverride ?? Math.max(3000, Math.min(30 * 60000, Math.min(...times) - Date.now()));
     thumbnailTimer = setTimeout(async () => {
       if (document.hidden || !state.authed) { scheduleFacebookThumbnails(60000); return; }
       if (!$("#orgModal").hidden || !$("#editModal").hidden) { scheduleFacebookThumbnails(8000); return; }
@@ -606,6 +606,13 @@
     return cleaned || raw;
   }
 
+  // v52: Instagram's signed CDN links expire; its /media/ address for a
+  // post or reel does not. Use it whenever the stored image is dead.
+  function instagramMediaUrl(item) {
+    if (!item || item.platform !== "instagram") return "";
+    const m = String(item.canonical_url || item.url || "").match(/instagram\.com\/(p|reel|tv)\/([A-Za-z0-9_-]+)/);
+    return m ? `https://www.instagram.com/${m[1]}/${m[2]}/media/?size=l` : "";
+  }
   function thumbHtml(item) {
     // v37: a saved website shows a globe, not a play button.
     if (isLinkItem(item)) {
@@ -622,7 +629,8 @@
     }
     const thumb = thumbnailFor(item);
     const ph = `<div class="thumb-placeholder ph-${item.platform}"><span class="big">${PLATFORM_ICON[item.platform] || "▶"}</span><span>${esc(PLATFORM_LABEL[item.platform] || item.platform)}</span></div>`;
-    const img = thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+    const igFallback = instagramMediaUrl(item);
+    const img = thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy"${igFallback && igFallback !== thumb ? ` data-fallback="${esc(igFallback)}" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback='';}else{this.remove();}"` : ` onerror="this.remove()"`}>` : (igFallback ? `<img src="${esc(igFallback)}" alt="" loading="lazy" onerror="this.remove()">` : "");
     // v38: a picture post is not a video — it gets no play button and no
     // progress bar, so the card cannot be mistaken for something to play.
     const post = isPostItem(item);
@@ -3447,7 +3455,7 @@
       watchedPct: items.length ? Math.round(100 * items.filter((i) => i.watched || i.last_opened_at).length / items.length) : 0,
       thisMonth: items.filter((i) => String(i.created_at || "").startsWith(monthKey)).length,
       collections: collections.size,
-      missingThumbs: items.filter((i) => !i.thumbnail_url && !i.thumbnail_custom && !isLinkItem(i)).length,
+      missingThumbs: items.filter((i) => !i.thumbnail_custom && !isLinkItem(i) && (!i.thumbnail_url || (() => { const due = thumbnailDueAt(i); return due !== null && due <= Date.now(); })())).length,
       duplicates: duplicateGroups(items).reduce((n, g) => n + g.length, 0),
     };
   }
@@ -4346,12 +4354,13 @@
         const note = $("#healthNote");
         try {
           let remaining = 1, rounds = 0;
-          while (remaining > 0 && rounds < 6) {
+          while (remaining > 0 && rounds < 20) {
             rounds++;
-            if (note) note.textContent = "Asking Facebook for the missing pictures… batch " + rounds;
+            if (note) note.textContent = "Asking Facebook for fresh pictures… batch " + rounds;
             const res = await api("/api/refresh-pending", { method: "POST" });
-            remaining = Number(res?.remaining) || 0;
-            if (!res?.refreshed) break;
+            const fb = await api("/api/refresh-facebook-thumbnails", { method: "POST" });
+            remaining = (Number(res?.remaining) || 0) + (Number(fb?.remaining) || 0);
+            if (!res?.refreshed && !fb?.attempted) break;
           }
           await loadItems();
           const s = libraryStats();
