@@ -11,7 +11,7 @@ const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
 
 test("the app says v43", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v51";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v52";/);
 });
 
 test("Jump-to counts render as badges", () => {
