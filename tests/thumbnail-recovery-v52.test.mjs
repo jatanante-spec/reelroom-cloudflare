@@ -25,6 +25,6 @@ test("facebook refresh is bigger, oldest first, quicker to retry", () => {
 });
 
 test("health fix repairs expired thumbnails too", () => {
-  assert.match(appjs, /api\("\/api\/refresh-facebook-thumbnails", \{ method: "POST" \}\)/);
+  assert.match(appjs, /refresh-facebook-thumbnails", \{ method: "POST", body: \{ force: true \} \}/);
   assert.match(appjs, /missingThumbs: items\.filter\(\(i\) => !i\.thumbnail_custom/);
 });
