@@ -8,7 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
 
-test("the app says v51", () => assert.match(appjs, /const REELROOM_VERSION = "v53";/));
+test("the app says v51", () => assert.match(appjs, /const REELROOM_VERSION = "v54";/));
 
 test("grid reclaims the strip; rail floats and fades", () => {
   assert.match(css, /body\.has-rail \.main \{ padding-right: 24px; \}/);

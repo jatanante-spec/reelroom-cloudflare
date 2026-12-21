@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v53";
+  const REELROOM_VERSION = "v54";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -4353,16 +4353,19 @@
         healthFix.disabled = true;
         const note = $("#healthNote");
         try {
-          let remaining = 1, rounds = 0;
-          while (remaining > 0 && rounds < 20) {
+          let remaining = 1, rounds = 0, stuck = 0, repaired = 0;
+          while (remaining > 0 && rounds < 60 && stuck < 3) {
             rounds++;
-            if (note) note.textContent = "Asking Facebook for fresh pictures… batch " + rounds;
-            const res = await api("/api/refresh-pending", { method: "POST" }).catch(() => null);
-            const fb = await api("/api/refresh-facebook-thumbnails", { method: "POST" }).catch(() => null);
-            if (!res && !fb) throw new Error("refresh failed");
-            remaining = (Number(res?.remaining) || 0) + (Number(fb?.remaining) || 0);
-            if (!res?.refreshed && !fb?.attempted) break;
+            const fb = await api("/api/refresh-facebook-thumbnails", { method: "POST", body: { force: true } }).catch(() => null);
+            if (!fb) { stuck++; await new Promise((r) => setTimeout(r, 2000)); continue; }
+            repaired += Number(fb.updated) || 0;
+            remaining = Number(fb.remaining) || 0;
+            if (note) note.textContent = `Repairing thumbnails… ${repaired} fixed so far, ${remaining} to go`;
+            if (!fb.attempted) break;
+            if (!fb.updated) stuck++; else stuck = 0;
+            await new Promise((r) => setTimeout(r, 600));
           }
+          await api("/api/refresh-pending", { method: "POST" }).catch(() => null);
           await loadItems();
           const s = libraryStats();
           if (note) note.textContent = s.missingThumbs ? `${s.missingThumbs} still missing — Facebook may not show those publicly. They retry daily on their own.` : "All thumbnails recovered ✓";
