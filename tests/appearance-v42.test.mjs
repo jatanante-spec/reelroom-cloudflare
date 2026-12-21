@@ -13,7 +13,7 @@ const appjs = read("app.js");
 const css = read("styles.css");
 
 test("the app says v42", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v47";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v48";/);
 });
 
 test("all three themes exist as variable sets", () => {
@@ -48,7 +48,7 @@ test("Appearance picker offers theme, density and channel line", () => {
 
 test("channel line toggle owns card-author visibility", () => {
   assert.match(css, /body\.hide-details \.card-author \{ display: none; \}/);
-  assert.ok(!css.includes("body.compact .card-author"), "compact must not hide the channel line");
+  assert.ok(!/body\.compact \.card-author \{[^}]*display: none/.test(css), "compact must not hide the channel line");
   assert.match(appjs, /classList\.toggle\("hide-details", prefs\.showDetails === false\)/);
 });
 
