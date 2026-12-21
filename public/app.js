@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v48";
+  const REELROOM_VERSION = "v49";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -2207,7 +2207,12 @@
   async function deleteItem(item) {
     if (!confirm(`Delete “${item.title || item.url}” from your library?`)) return;
     try {
-      await api(`/api/items/${item.id}`, { method: "DELETE" });
+      try { await api(`/api/items/${item.id}`, { method: "DELETE" }); }
+      catch (e) {
+        if (e.status !== 503) throw e;
+        await new Promise((r) => setTimeout(r, 900));
+        await api(`/api/items/${item.id}`, { method: "DELETE" });
+      }
       state.items = state.items.filter((i) => i.id !== item.id);
       closePlayer();
       render();

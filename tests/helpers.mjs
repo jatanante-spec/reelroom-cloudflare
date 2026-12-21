@@ -28,6 +28,12 @@ export function fakeD1() {
             row = { data: args[0], version: 1 };
             return { meta: { changes: 1 } };
           }
+          if (/^UPDATE .*SET data = json_remove/i.test(s)) {
+            if (!row || row.version !== args[1]) return { meta: { changes: 0 } };
+            const data = JSON.parse(row.data); data.items.splice(args[0], 1);
+            row = { data: JSON.stringify(data), version: row.version + 1 };
+            return { meta: { changes: 1 } };
+          }
           if (/^UPDATE .*SET data = json_set/i.test(s)) {
             if (!row || row.version !== args[2]) return { meta: { changes: 0 } };
             const data = JSON.parse(row.data); data.items[args[0]] = JSON.parse(args[1]);

@@ -1693,3 +1693,6 @@ body.compact .sheet-tool { width: 28px; height: 28px; top: 5px; right: 5px; font
   min-height: 2.6em; line-height: 1.3;
 }
 .shelf-card .card-author { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* v49: duplicate cards — long titles must not bleed over the author line */
+body.compact .card-title { max-height: 2.6em; }
