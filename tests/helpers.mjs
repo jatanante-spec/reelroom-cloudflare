@@ -12,6 +12,11 @@ export function fakeD1() {
         bind(...a) { args = a; return api; },
         async first() {
           calls.push(["first", s]);
+          if (/canonical_url/i.test(s) && /^SELECT library\.version/i.test(s)) {
+            if (!row) return null;
+            const items = JSON.parse(row.data).items; const found = items.find(x => x.canonical_url === args[0]);
+            return { version: row.version, item: found ? JSON.stringify(found) : null };
+          }
           if (/^SELECT j\.value AS item/i.test(s)) {
             if (!row) return null;
             const items = JSON.parse(row.data).items; const index = items.findIndex(x => x.id === args[0]);
@@ -31,6 +36,12 @@ export function fakeD1() {
           if (/^UPDATE .*SET data = json_remove/i.test(s)) {
             if (!row || row.version !== args[1]) return { meta: { changes: 0 } };
             const data = JSON.parse(row.data); data.items.splice(args[0], 1);
+            row = { data: JSON.stringify(data), version: row.version + 1 };
+            return { meta: { changes: 1 } };
+          }
+          if (/^UPDATE .*SET data = json_insert/i.test(s)) {
+            if (!row || row.version !== args[1]) return { meta: { changes: 0 } };
+            const data = JSON.parse(row.data); data.items.push(JSON.parse(args[0]));
             row = { data: JSON.stringify(data), version: row.version + 1 };
             return { meta: { changes: 1 } };
           }
