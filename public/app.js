@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v52";
+  const REELROOM_VERSION = "v53";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -4357,8 +4357,9 @@
           while (remaining > 0 && rounds < 20) {
             rounds++;
             if (note) note.textContent = "Asking Facebook for fresh pictures… batch " + rounds;
-            const res = await api("/api/refresh-pending", { method: "POST" });
-            const fb = await api("/api/refresh-facebook-thumbnails", { method: "POST" });
+            const res = await api("/api/refresh-pending", { method: "POST" }).catch(() => null);
+            const fb = await api("/api/refresh-facebook-thumbnails", { method: "POST" }).catch(() => null);
+            if (!res && !fb) throw new Error("refresh failed");
             remaining = (Number(res?.remaining) || 0) + (Number(fb?.remaining) || 0);
             if (!res?.refreshed && !fb?.attempted) break;
           }
