@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v55";
+  const REELROOM_VERSION = "v57";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -1746,8 +1746,10 @@
   function updateSwipeLayer() {
     const layer = $("#swipeLayer"); if (!layer) return;
     const crop = $("#cropAdjust");
+    const igPost = state.igActive && isPostItem(currentList()[state.playerIndex]);
     const on = prefs.swipeNav === "anywhere" && !$("#playerModal").hidden &&
-      state.playerView === "big" && !state.moreOpen && !state.backGuardOpen && $("#orgModal").hidden && (!crop || crop.hidden);
+      state.playerView === "big" && !state.moreOpen && !state.backGuardOpen && $("#orgModal").hidden && (!crop || crop.hidden) &&
+      !igPost; // v57 carousel mode: Instagram owns the sideways swipe
     layer.hidden = !on;
     if (on) layoutSwipeZones();
   }
@@ -1999,6 +2001,7 @@
       });
     }
     syncIgButtons();
+    if (state.igActive && isPostItem(item)) flashSwipeHint("Swipe sideways for more photos");
 
     state.fbAutoFit = item.platform === "facebook" && !useBackup && !embed.includes("/plugins/post.php");
     lastFitKey = "";
@@ -3643,6 +3646,25 @@
     try { return window.matchMedia("(max-width: 900px)").matches; }
     catch { return window.innerWidth <= 900; }
   }
+  // v56: on mobile the closed drawer sits off-screen via transform, so
+  // without this its links stay in the tab order. inert (plus aria-hidden)
+  // takes it out of keyboard/AT reach while closed; the permanent desktop
+  // sidebar and the open drawer are never inert.
+  function syncSidebarInert() {
+    const s = $("#sidebar");
+    if (!s) return;
+    const hiddenDrawer = isMobileLayout() && !sidebarOpen();
+    if (hiddenDrawer && s.contains(document.activeElement)) {
+      // Move focus out first: applying inert/aria-hidden around the
+      // focused element strands it and warns in the console.
+      const btn = $("#menuBtn");
+      if (btn && isVisible(btn)) btn.focus();
+      else if (document.activeElement) document.activeElement.blur();
+    }
+    s.inert = hiddenDrawer;
+    if (hiddenDrawer) s.setAttribute("aria-hidden", "true");
+    else s.removeAttribute("aria-hidden");
+  }
   function setSidebar(open) {
     const s = $("#sidebar"), scrim = $("#sidebarScrim"), btn = $("#menuBtn");
     if (!s) return;
@@ -3651,6 +3673,7 @@
     document.body.classList.toggle("sidebar-open", open);
     if (btn) btn.setAttribute("aria-expanded", String(open));
     if (scrim) scrim.setAttribute("aria-hidden", String(!open));
+    syncSidebarInert(); // before the focus moves below, so an opening drawer is focusable
     if (open) {
       const first = s.querySelector(".side-link, .tag-pill, button");
       if (first) first.focus();
@@ -3659,6 +3682,22 @@
     }
   }
   function closeSidebar() { setSidebar(false); }
+  // v56: one way to close the small dropdowns (sort list, ⋮ menu) so
+  // Escape, an outside tap and picking an item all reset aria-expanded
+  // and hand focus back to the button that opened the menu.
+  function closeDropdown(menuSel, btnSel) {
+    const menu = $(menuSel), btn = $(btnSel);
+    if (!menu || menu.hidden) return false;
+    const focusInside = menu.contains(document.activeElement);
+    menu.hidden = true;
+    if (btn) {
+      btn.setAttribute("aria-expanded", "false");
+      if (focusInside) btn.focus();
+    }
+    return true;
+  }
+  function closeSortMenu() { return closeDropdown("#sortMenu", "#sortChip"); }
+  function closeMoreMenu() { return closeDropdown("#moreMenu", "#moreBtn"); }
   function sidebarFocusables() {
     const s = $("#sidebar");
     return s ? Array.from(s.querySelectorAll("button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])")).filter(isVisible) : [];
@@ -4067,6 +4106,7 @@
     // tapping outside it; every other popup still can.
     $$(".modal-backdrop").forEach((m) => m.addEventListener("click", (e) => { if (e.target === m && m.id !== "loginModal") { m.hidden = true; if (m.id === "playerModal") closePlayer(); } }));
 
+    syncSidebarInert(); // v56: correct inert state from first paint (closed mobile drawer)
     $("#menuBtn").addEventListener("click", (e) => { e.stopPropagation(); setSidebar(!sidebarOpen()); });
     const sidebarScrim = $("#sidebarScrim");
     if (sidebarScrim) sidebarScrim.addEventListener("click", closeSidebar);
@@ -4133,8 +4173,13 @@
     if (chipRow) chipRow.addEventListener("scroll", syncChipFades, { passive: true });
     window.addEventListener("resize", syncChipFades);
 
-    $("#moreBtn").addEventListener("click", (e) => { e.stopPropagation(); $("#moreMenu").hidden = !$("#moreMenu").hidden; });
-    document.addEventListener("click", () => { $("#moreMenu").hidden = true; });
+    $("#moreBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const menu = $("#moreMenu");
+      menu.hidden = !menu.hidden;
+      e.currentTarget.setAttribute("aria-expanded", String(!menu.hidden));
+    });
+    document.addEventListener("click", () => { closeMoreMenu(); });
 
     // v34: the slim sort chip and its small list of orders
     const sortChip = $("#sortChip"), sortMenu = $("#sortMenu");
@@ -4149,13 +4194,9 @@
         state.sort = v;
         const sel = $("#sortSelect"); if (sel) sel.value = v;
         syncFlip(); render();
-        sortMenu.hidden = true;
-        sortChip.setAttribute("aria-expanded", "false");
+        closeSortMenu();
       });
-      document.addEventListener("click", () => {
-        sortMenu.hidden = true;
-        sortChip.setAttribute("aria-expanded", "false");
-      });
+      document.addEventListener("click", () => { closeSortMenu(); });
       syncSortChip();
     }
     $("#moreMenu").addEventListener("click", (e) => {
@@ -4756,6 +4797,7 @@
 
     window.addEventListener("resize", () => {
       if (!isMobileLayout() && sidebarOpen()) closeSidebar();
+      syncSidebarInert(); // v56: crossing the 900px breakpoint flips inert either way
       if ($("#playerModal").hidden) return;
       const it = currentList()[state.playerIndex];
       if (it && it.platform === "facebook") sizeFacebookStage(it);
@@ -4767,6 +4809,9 @@
       const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
       trapModalTab(e);
       trapSidebarTab(e);
+      // v56: an open dropdown is the innermost layer — Escape closes it
+      // before the drawer, sheets or player behind it.
+      if (e.key === "Escape" && (closeSortMenu() || closeMoreMenu())) return;
       if (sidebarOpen() && e.key === "Escape") { closeSidebar(); return; }
       if (e.key === "Escape") {
         if (!$("#cardSheet").hidden) { closeCardSheet(); return; }
