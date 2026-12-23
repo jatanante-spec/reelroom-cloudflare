@@ -8,7 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, "public", p), "utf8");
 const html = read("index.html"), appjs = read("app.js"), css = read("styles.css");
 
-test("the app says v47", () => assert.match(appjs, /const REELROOM_VERSION = "v54";/));
+test("the app says v47", () => assert.match(appjs, /const REELROOM_VERSION = "v55";/));
 
 test("library health panel with stats and fixes", () => {
   for (const id of ["healthPanel", "healthStats", "healthFixThumbsBtn", "healthDuplicatesBtn", "dockHealth"]) assert.ok(html.includes(`id="${id}"`), "missing #" + id);
