@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v57";
+  const REELROOM_VERSION = "v58";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -1986,7 +1986,18 @@
     // A prepared native video can be mounted without briefly displaying the
     // fallback iframe first. An unprepared or still-pending item keeps it.
     const readyPrepared = prepared && prepared.data && safeUrl(prepared.data.stream_url);
-    stage.innerHTML = readyPrepared
+    const nativeFbPost = !useBackup && item.platform === "facebook" && isPostItem(item) &&
+      embed.includes("/plugins/post.php") && item.thumbnail_url &&
+      String(item.post_text || "").trim() && !facebookLoginText(item);
+    if (nativeFbPost) {
+      const pt = $("#playerPostText"); if (pt) pt.hidden = true; // caption lives in the article now
+      stage.innerHTML = `<article class="fb-native-post" id="stageBox">
+        <header><span class="fb-native-ava">${esc((item.author || "f").trim().charAt(0).toUpperCase())}</span>
+        <span><b>${esc(item.author || "Facebook post")}</b><small>Facebook post</small></span></header>
+        <img src="${esc(item.thumbnail_url)}" alt="${esc(displayTitle(item))}">
+        <div class="fb-native-caption">${esc(String(item.post_text).trim())}</div>
+      </article>`;
+    } else stage.innerHTML = readyPrepared
       ? `<div class="${cls}" id="stageBox"></div>`
       : embedSrc
       ? (state.igActive
