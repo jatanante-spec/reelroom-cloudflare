@@ -1751,3 +1751,25 @@ body.has-rail .jump-rail:focus-within { opacity: 1; pointer-events: auto; }
 .player-shell.pseudo-fs .stage-post {
   width: 100%; height: 100%; max-width: none;
 }
+
+/* ===== v58 native Facebook post view (option A) ===== */
+.fb-native-post {
+  width: min(100vw, 560px); height: min(92dvh, 100dvh);
+  overflow-y: auto; background: #101010; color: #f2f2f2;
+  text-align: left; -webkit-overflow-scrolling: touch;
+}
+.player-shell:fullscreen .fb-native-post,
+.player-shell.pseudo-fs .fb-native-post { width: 100%; height: 100%; }
+.fb-native-post header { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; }
+.fb-native-post header b { font-size: 14px; display: block; }
+.fb-native-post header small { color: #a8a8a8; font-size: 11.5px; }
+.fb-native-ava {
+  width: 38px; height: 38px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; font-weight: 700;
+  background: #1877f2; color: #fff;
+}
+.fb-native-post img { display: block; width: 100%; height: auto; }
+.fb-native-caption {
+  padding: 14px; font-size: 14.5px; line-height: 1.6;
+  white-space: pre-wrap; word-break: break-word; padding-bottom: 96px;
+}
