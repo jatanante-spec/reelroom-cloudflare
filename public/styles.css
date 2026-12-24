@@ -1773,3 +1773,19 @@ body.has-rail .jump-rail:focus-within { opacity: 1; pointer-events: auto; }
   padding: 14px; font-size: 14.5px; line-height: 1.6;
   white-space: pre-wrap; word-break: break-word; padding-bottom: 96px;
 }
+
+/* ===== v59 TV hint / dock overlap =====
+   The remote hint and the labelled dock were both fixed bottom-centre
+   (hint bottom:14px z55, dock bottom:12px z46), so in TV mode — where
+   the dock never auto-hides — the hint sat on top of the dock.
+   Lift the hint clear above the dock, let clicks pass through it,
+   and give the grid clearance so the last row is not covered. */
+body.tv-mode .tv-hint {
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.tv-mode .main { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }

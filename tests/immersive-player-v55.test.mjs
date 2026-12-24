@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
 
-test("the app says v55", () => assert.match(appjs, /const REELROOM_VERSION = "v58";/));
+test("the app says v55", () => assert.match(appjs, /const REELROOM_VERSION = "v59";/));
 test("vertical stage fills the screen", () => {
   assert.match(css, /\.stage-vertical \{\s*height: min\(92dvh, 100dvh\);/);
   assert.match(css, /\.player-shell\.pseudo-fs \.stage-vertical \{\s*width: 100%; height: 100%;/s);

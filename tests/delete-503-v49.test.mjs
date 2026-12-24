@@ -11,7 +11,7 @@ import { fakeD1 } from "./helpers.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 
-test("the app says v49", () => assert.match(appjs, /const REELROOM_VERSION = "v58";/));
+test("the app says v49", () => assert.match(appjs, /const REELROOM_VERSION = "v59";/));
 
 test("remove deletes one item via the item-level path", async () => {
   const db = fakeD1();
