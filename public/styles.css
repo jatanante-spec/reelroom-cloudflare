@@ -1797,3 +1797,13 @@ body.tv-mode .main { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0p
 /* ===== v64 native post width + no side clipping ===== */
 .fb-native-post { max-width: 100%; box-sizing: border-box; margin: 0 auto; }
 .fb-native-post img { max-width: 100%; }
+
+/* ===== v65 critical cluster: no sideways overflow, embeds fit ===== */
+html, body { overflow-x: hidden; max-width: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+.player-stage { max-width: 100%; }
+.player-stage iframe { max-width: 100%; }
+.stage-vertical, .stage-post, .fb-native-post { max-width: 100%; }
+.player-shell .player-top { max-width: 100%; }
+.chips { position: relative; z-index: 2; }
+img, video { max-width: 100%; }
