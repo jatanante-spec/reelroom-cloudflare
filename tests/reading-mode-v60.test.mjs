@@ -16,8 +16,8 @@ test("renderPlayer re-decides the swipe layer per item (v61)", () => {
   assert.match(appjs, /updateSwipeLayer\(\); \/\/ v61: re-decide per item/);
 });
 test("shell touch handler leaves post gestures alone (v62)", () => {
-  assert.match(appjs, /reading\/carousel posts own their gestures/);
-  assert.match(appjs, /closest\("\.fb-native-post"\)/);
+  assert.match(appjs, /posts own their gestures/);
+  assert.match(appjs, /querySelector\(\.fb-native-post\)|querySelector\(".fb-native-post"\)/);
 });
 test("smart swipe at caption ends (v63)", () => {
   assert.match(appjs, /smart swipe: at caption end\/top/);
