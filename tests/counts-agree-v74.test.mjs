@@ -6,5 +6,5 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
-test("the app says v74", () => assert.match(appjs, /const REELROOM_VERSION = "v74";/));
+test("the app says v74", () => assert.match(appjs, /const REELROOM_VERSION = "v75";/));
 test("collection count all items", () => assert.match(appjs, /if \(item\.collection\) videoCounts\.set/));

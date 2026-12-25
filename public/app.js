@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v74";
+  const REELROOM_VERSION = "v75";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -603,6 +603,12 @@
       /^(?:[\d.,]+\s*[KMBkmb]?\s*(?:views?|reactions?|likes?|comments?|shares?)\s*(?:[\u00b7\u2022]\s*)?)+\|\s*/i,
       ""
     ).trim();
+    // v75: generic titles fall back to caption first line, then author.
+    if (/^(facebook|instagram|tiktok|youtube)?\s*(post|reel|video)?$/i.test(cleaned) || /^https?:\/\//.test(cleaned)) {
+      const caption = String(item.post_text || item.description || "").trim().split(/\n/)[0].trim();
+      if (caption) return caption.length > 90 ? caption.slice(0, 87) + "…" : caption;
+      if (item.author) return `${item.author} on ${PLATFORM_LABEL[item.platform] || item.platform}`;
+    }
     return cleaned || raw;
   }
 
