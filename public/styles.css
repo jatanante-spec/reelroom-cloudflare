@@ -1825,3 +1825,16 @@ img, video { max-width: 100%; }
 .player-shell .fs-exit { z-index: 71; }
 .player-shell.pseudo-fs .player-top,
 .player-shell:fullscreen .player-top { z-index: 69; }
+
+/* ===== v68 persistent close: the ✕ never auto-hides =====
+   Earlier idle rules set visibility:hidden on .fs-exit (pseudo-fs big view
+   and true-fullscreen focus mode); the v66 override only restored opacity
+   and pointer-events, so the ✕ stayed invisible while idle. Restore all
+   three, in every big-view state (idle, manual-hide, focus mode, TV).
+   Display is untouched, so details view keeps its own close button. */
+.player-shell.pseudo-fs .fs-exit,
+.player-shell:fullscreen .fs-exit {
+  visibility: visible !important;
+  opacity: .92 !important;
+  pointer-events: auto !important;
+}

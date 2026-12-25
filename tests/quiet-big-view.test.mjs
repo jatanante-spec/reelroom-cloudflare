@@ -7,7 +7,9 @@ test('ordinary big view hides top chrome and lets taps and keyboard reveal it',(
  assert.match(app,/function quietBigView\(\) \{ return focusFullscreen\(\) \|\| \(pseudoFs\(\) && !tvEnabled\(\)\); \}/);
  assert.match(css,/body:not\(\.tv-mode\) \.player-shell\.pseudo-fs\.fs-idle:not\(\.counting\) \.fs-controls-toggle/);
  assert.match(css,/body:not\(\.tv-mode\) \.player-shell\.pseudo-fs\.fs-idle:not\(\.counting\) \.fs-shell-fullscreen/);
- assert.match(app,/if \(quietBigView\(\)\) hideFsControls\(true\); else showFsControls\(\);\s*stepPlayer/);
+ // v68: swipe/next opens the incoming item with controls shown (they still
+ // auto-hide when idle); it no longer pre-hides them in the quiet big view.
+ assert.match(app,/showFsControls\(\); \/\/ v68: incoming item opens with controls shown\s*stepPlayer/);
  assert.match(app,/if \(!quietBigView\(\) \|\| state\.moreOpen/);
  assert.match(app,/quietBigView\(\) && \$\("#playerShell"\)\?\.classList\.contains\("fs-idle"\)/);
 });

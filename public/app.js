@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v67";
+  const REELROOM_VERSION = "v68";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -906,10 +906,13 @@
     // phones, Silk and desktop. F can still request true fullscreen on top.
     state.playerView = "big";
     state.moreOpen = false;
+    // v68: a fresh open always shows the controls first, whatever idle or
+    // manually-hidden state a previous item left on the shell.
+    state.controlsHiddenByUser = false;
     const shell = $("#playerShell");
     if (shell) {
       shell.classList.add("pseudo-fs");
-      shell.classList.remove("details-view", "more-open");
+      shell.classList.remove("details-view", "more-open", "fs-idle", "fs-manual-hidden");
     }
     $("#playerModal").classList.remove("theatre");
     renderPlayer(list[idx]);
@@ -1282,7 +1285,7 @@
   function showFsControls(force = false) {
     const shell = $("#playerShell");
     if (!shell) return;
-    if (state.controlsHiddenByUser && !force) return;
+    if (state.controlsHiddenByUser && !force) { clearTimeout(fsIdleTimer); fsIdleTimer = null; return; } // v68: no stale timer
     if (force) state.controlsHiddenByUser = false;
     shell.classList.remove("fs-idle", "fs-manual-hidden");
     syncControlsToggle();
@@ -1316,7 +1319,7 @@
   function syncFsChrome() {
     const shell = $("#playerShell");
     if (!shell) return;
-    if (inFullscreen() && state.playerView === "big") { ensureFsChrome(); if (!(quietBigView() && shell.classList.contains("fs-idle"))) showFsControls(); syncFsMore(); }
+    if (inFullscreen() && state.playerView === "big") { ensureFsChrome(); showFsControls(); syncFsMore(); } // v68: shown on open/render, every platform
     else {
       clearTimeout(fsIdleTimer); fsIdleTimer = null;
       shell.classList.remove("fs-idle", "counting", "more-open");
@@ -1828,7 +1831,7 @@
     }
     if (target < 0) { flashSwipeHint("Start of list"); return; }
     if (target >= list.length) { flashSwipeHint("End of list"); return; }
-    if (quietBigView()) hideFsControls(true); else showFsControls();
+    showFsControls(); // v68: incoming item opens with controls shown
     stepPlayer(target - state.playerIndex);
   }
 
@@ -2125,6 +2128,7 @@
     if (opts.undo && item) showUndo(item); else hideUndo();
     closeFsMore();
     hideBackGuard();
+    clearTimeout(fsIdleTimer); fsIdleTimer = null; // v68: no stale timer into next open
     if (inFullscreen()) exitFullscreen();
     const shell = $("#playerShell");
     if (shell) shell.classList.remove("pseudo-fs", "details-view", "more-open", "fs-idle", "fs-manual-hidden", "player-has-video", "guard-open");
