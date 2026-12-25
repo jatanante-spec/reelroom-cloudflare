@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
 
-test("the app says v68", () => assert.match(appjs, /const REELROOM_VERSION = "v71";/));
+test("the app says v68", () => assert.match(appjs, /const REELROOM_VERSION = "v72";/));
 
 test("controls are shown on every big-view render, Facebook and Instagram alike", () => {
   // renderPlayer is the single render path for every platform/embed type,
