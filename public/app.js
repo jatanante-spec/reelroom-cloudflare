@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v69";
+  const REELROOM_VERSION = "v70";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -867,12 +867,6 @@
     }
     savePrefs();
     cancelCountdown();
-    // v69: Instagram direct-video attempt (C · Both). Embed stays as fallback;
-    // if no stream, an honest Open in Instagram button is shown.
-    if (!useBackup && active.platform === "instagram" && item.media_type === "reel") {
-      tryInstagramStreamUpgrade(item, state.fbStreamSeq);
-    }
-
     scheduleNextFacebookPreparation();
     renderUpNext({ ...current, platform: state.activePlatform || current.platform });
     $("#prevBtn").disabled = state.playerIndex <= 0;
@@ -2107,6 +2101,11 @@
         (item.media_type === "video" || item.media_type === "reel") &&
         !embed.includes("/plugins/post.php") && !state.fbStreamFailed.has(item.id)) {
       tryFacebookStreamUpgrade(item, state.fbStreamSeq, prepared);
+    }
+    // v70: Instagram direct-video attempt in the player render path (v69 put
+    // this in the shuffle toggle by mistake, so it never ran on open).
+    if (!useBackup && active.platform === "instagram" && item.media_type === "reel") {
+      tryInstagramStreamUpgrade(item, state.fbStreamSeq);
     }
 
     scheduleNextFacebookPreparation();
