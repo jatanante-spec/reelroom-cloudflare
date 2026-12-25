@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v60";
+  const REELROOM_VERSION = "v61";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -2021,6 +2021,7 @@
     lastFitKey = "";
     if (state.fbAutoFit) sizeFacebookStage(item);
     observeStage();
+    updateSwipeLayer(); // v61: re-decide per item (reading/carousel/video)
     layoutSwipeZones();
     syncFsChrome();
 
