@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v61";
+  const REELROOM_VERSION = "v62";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -4691,6 +4691,10 @@
         // Caption gestures always belong to the caption, including at its ends.
         state.swipeTouch = null;
         if (e.target && e.target.closest && e.target.closest(".player-post-text")) return;
+        // v62: reading/carousel posts own their gestures (scroll/slides)
+        const curItem = currentList()[state.playerIndex];
+        if (curItem && isPostItem(curItem) && ["facebook", "instagram"].includes(curItem.platform)) return;
+        if (e.target && e.target.closest && e.target.closest(".fb-native-post")) return;
         if (prefs.swipeNav === "edges" && !edge && !targetOk) return;
         state.swipeTouch = { x: t.clientX, y: t.clientY, t: Date.now() };
       }, { passive: true });
