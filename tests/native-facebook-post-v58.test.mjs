@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
-test("the app says v58", () => assert.match(appjs, /const REELROOM_VERSION = "v66";/));
+test("the app says v58", () => assert.match(appjs, /const REELROOM_VERSION = "v67";/));
 test("native post needs image + caption, else embed fallback", () => {
   assert.match(appjs, /const nativeFbPost = !useBackup && item\.platform === "facebook"/);
   assert.match(appjs, /item\.thumbnail_url &&/);

@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
-test("the app says v66", () => assert.match(appjs, /const REELROOM_VERSION = "v66";/));
+test("the app says v66", () => assert.match(appjs, /const REELROOM_VERSION = "v67";/));
 test("toolbar wraps, chips own row", () => {
   assert.match(css, /\.toolbar \{ flex-wrap: wrap;/);
   assert.match(css, /\.chips-wrap \{ flex: 1 1 100%;/);

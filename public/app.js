@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v66";
+  const REELROOM_VERSION = "v67";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -1289,7 +1289,7 @@
     clearTimeout(fsIdleTimer);
     // In true ReelRoom fullscreen, even TV chrome can fade; remote keys reveal it.
     // Keep the established TV behaviour in the ordinary big view.
-    if (inFullscreen() && (!tvEnabled() || focusFullscreen()) && !state.moreOpen && $("#orgModal").hidden) fsIdleTimer = setTimeout(hideFsControls, 3500);
+    if (inFullscreen() && (!tvEnabled() || focusFullscreen()) && !state.moreOpen && $("#orgModal").hidden) fsIdleTimer = setTimeout(hideFsControls, 7000); // v67 slower auto-hide
     layoutSwipeZones();
   }
   function hideFsControls(force = false) {
