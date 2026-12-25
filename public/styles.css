@@ -1846,3 +1846,9 @@ img, video { max-width: 100%; }
   background: var(--accent, #6c5ce7); color: #fff; font-weight: 700;
   text-decoration: none; box-shadow: 0 8px 24px rgba(0,0,0,.45);
 }
+
+/* ===== v72 IG button contrast ===== */
+.ig-open-btn {
+  background: #111 !important; color: #fff !important;
+  border: 2px solid #fff; font-size: 16px;
+}
