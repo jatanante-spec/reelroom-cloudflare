@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v64";
+  const REELROOM_VERSION = "v65";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -4730,8 +4730,13 @@
         if (now - (state.lastWheelStepAt || 0) < 900) return;
         const atEnd = art.scrollTop + art.clientHeight >= art.scrollHeight - 2;
         const atTop = art.scrollTop <= 2;
-        if (e.deltaY > 24 && atEnd) { state.lastWheelStepAt = now; swipeStep(1); }
-        else if (e.deltaY < -24 && atTop) { state.lastWheelStepAt = now; swipeStep(-1); }
+        if (e.deltaY > 24 && atEnd) {
+          if (now - (state.wheelEndSince || 0) > 350) { state.lastWheelStepAt = now; state.wheelEndSince = 0; swipeStep(1); }
+          else if (!state.wheelEndSince) state.wheelEndSince = now;
+        } else if (e.deltaY < -24 && atTop) {
+          if (now - (state.wheelTopSince || 0) > 350) { state.lastWheelStepAt = now; state.wheelTopSince = 0; swipeStep(-1); }
+          else if (!state.wheelTopSince) state.wheelTopSince = now;
+        } else { state.wheelEndSince = 0; state.wheelTopSince = 0; }
       }, { passive: true });
     }
     window.addEventListener("blur", () => {

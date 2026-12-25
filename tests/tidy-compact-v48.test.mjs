@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
 
-test("the app says v48", () => assert.match(appjs, /const REELROOM_VERSION = "v64";/));
+test("the app says v48", () => assert.match(appjs, /const REELROOM_VERSION = "v65";/));
 
 test("compact cards are uniform height with aligned rows", () => {
   assert.match(css, /body\.compact \.thumb \{ aspect-ratio: 4 \/ 3;/);

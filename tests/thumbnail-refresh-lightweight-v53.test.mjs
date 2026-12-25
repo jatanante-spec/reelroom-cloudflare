@@ -10,7 +10,7 @@ const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const store = readFileSync(join(root, "lib", "store.mjs"), "utf8");
 const meta = readFileSync(join(root, "lib", "metadata.mjs"), "utf8");
 
-test("the app says v53", () => assert.match(appjs, /const REELROOM_VERSION = "v64";/));
+test("the app says v53", () => assert.match(appjs, /const REELROOM_VERSION = "v65";/));
 
 test("expired queue is found inside SQLite", () => {
   assert.match(store, /async expiredFacebookThumbnails\(thresholdHex, limit, force = false\)/);

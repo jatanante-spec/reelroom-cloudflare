@@ -14,7 +14,7 @@ const appjs = read("app.js");
 const css = read("styles.css");
 
 test("the app says v41", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v64";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v65";/);
 });
 
 test("empty state is dynamic with a Clear everything button", () => {
