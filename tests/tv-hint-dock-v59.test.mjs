@@ -9,7 +9,7 @@ const read = (p) => readFileSync(join(root, "public", p), "utf8");
 const css = read("styles.css");
 const appjs = read("app.js");
 
-test("the app says v59", () => assert.match(appjs, /const REELROOM_VERSION = "v68";/));
+test("the app says v59", () => assert.match(appjs, /const REELROOM_VERSION = "v69";/));
 
 test("dock and hint geometry: hint clears the dock in TV mode", () => {
   // Dock: bottom 12px, ~53px tall (labelled buttons), so its top edge

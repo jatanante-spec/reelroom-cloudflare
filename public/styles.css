@@ -1838,3 +1838,11 @@ img, video { max-width: 100%; }
   opacity: .92 !important;
   pointer-events: auto !important;
 }
+
+/* ===== v69 Instagram honest fallback ===== */
+.ig-open-btn {
+  position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%);
+  z-index: 65; padding: 12px 20px; border-radius: 999px;
+  background: var(--accent, #6c5ce7); color: #fff; font-weight: 700;
+  text-decoration: none; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+}
