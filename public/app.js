@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v68";
+  const REELROOM_VERSION = "v69";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -867,6 +867,12 @@
     }
     savePrefs();
     cancelCountdown();
+    // v69: Instagram direct-video attempt (C · Both). Embed stays as fallback;
+    // if no stream, an honest Open in Instagram button is shown.
+    if (!useBackup && active.platform === "instagram" && item.media_type === "reel") {
+      tryInstagramStreamUpgrade(item, state.fbStreamSeq);
+    }
+
     scheduleNextFacebookPreparation();
     renderUpNext({ ...current, platform: state.activePlatform || current.platform });
     $("#prevBtn").disabled = state.playerIndex <= 0;
@@ -3078,6 +3084,27 @@
       const video = prepared && prepared.video; if (prepared) prepared.video = null;
       mountFacebookNativeVideo(item, url, seq, video);
     }).catch(() => { releasePreparedVideo(prepared); /* regular Facebook iframe remains as fallback */ });
+  }
+
+  function tryInstagramStreamUpgrade(item, seq) {
+    api(`/api/items/${item.id}/stream`).then((data) => {
+      if (seq !== state.fbStreamSeq || $("#playerModal").hidden) return;
+      const cur = currentList()[state.playerIndex];
+      if (!cur || cur.id !== item.id || state.activePlatform !== "instagram") return;
+      const url = data && data.ok ? safeUrl(data.stream_url) : "";
+      if (url) { mountFacebookNativeVideo(item, url, seq); return; }
+      showInstagramOpenButton(item);
+    }).catch(() => showInstagramOpenButton(item));
+  }
+  function showInstagramOpenButton(item) {
+    const box = document.getElementById("stageBox");
+    if (!box || box.querySelector(".ig-open-btn")) return;
+    const a = document.createElement("a");
+    a.className = "ig-open-btn";
+    a.href = item.canonical_url || item.url || "#";
+    a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "▶ Open in Instagram";
+    box.appendChild(a);
   }
 
   function mountFacebookNativeVideo(item, url, seq, preparedVideo = null) {

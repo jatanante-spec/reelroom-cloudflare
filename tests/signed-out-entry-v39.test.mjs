@@ -13,7 +13,7 @@ const html = read("index.html");
 const appjs = read("app.js");
 
 test("the app says v39", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v68";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v69";/);
 });
 
 test("loading, signed-out and load-error states exist in the page", () => {
