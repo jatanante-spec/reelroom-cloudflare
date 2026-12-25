@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v70";
+  const REELROOM_VERSION = "v71";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -2104,7 +2104,7 @@
     }
     // v70: Instagram direct-video attempt in the player render path (v69 put
     // this in the shuffle toggle by mistake, so it never ran on open).
-    if (!useBackup && active.platform === "instagram" && item.media_type === "reel") {
+    if (!useBackup && active.platform === "instagram" && !isPostItem(item)) { // v71 IG reels stored as video
       tryInstagramStreamUpgrade(item, state.fbStreamSeq);
     }
 
@@ -3096,7 +3096,7 @@
     }).catch(() => showInstagramOpenButton(item));
   }
   function showInstagramOpenButton(item) {
-    const box = document.getElementById("stageBox");
+    const box = document.getElementById("stageBox") || document.getElementById("igWindow");
     if (!box || box.querySelector(".ig-open-btn")) return;
     const a = document.createElement("a");
     a.className = "ig-open-btn";
@@ -3107,7 +3107,7 @@
   }
 
   function mountFacebookNativeVideo(item, url, seq, preparedVideo = null) {
-    const box = document.getElementById("stageBox");
+    const box = document.getElementById("stageBox") || document.getElementById("igWindow");
     if (!box || seq !== state.fbStreamSeq) return;
     const fallbackUrl = state.fbSmallUrl || "";
     const resolution = state.fbResolution || 0;
