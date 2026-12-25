@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v72";
+  const REELROOM_VERSION = "v73";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -3560,7 +3560,12 @@
     const sec = $("#continueSection"), rail = $("#continueRail");
     if (!sec || !rail) return;
     const items = continueItems();
-    sec.hidden = items.length === 0;
+    // v73: shelves respect filters/search (home shelves already did;
+    // Continue Watching did not, contradicting "No matches").
+    const filtering = state.view !== "all" || state.platform || state.collection ||
+      state.tag || state.search || state.mediaFilter || state.monthFilter ||
+      state.forYouOpen || state.selecting || state.healthOpen;
+    sec.hidden = items.length === 0 || !!filtering;
     if (!items.length) { rail.innerHTML = ""; return; }
     rail.innerHTML = items.map((item) => {
       const canResume = canResumePlatform(item.platform) && Number(item.watch_seconds) > 5;

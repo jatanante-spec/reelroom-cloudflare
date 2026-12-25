@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { extractInstagramStream } from "../lib/api-core.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
-test("the app says v69", () => assert.match(appjs, /const REELROOM_VERSION = "v72";/));
+test("the app says v69", () => assert.match(appjs, /const REELROOM_VERSION = "v73";/));
 test("extracts video_url", () => {
   const r = extractInstagramStream('{"video_url":"https:\\/\\/cdn.example\\/v.mp4?a=1\\u0026b=2"}');
   assert.equal(r.url, "https://cdn.example/v.mp4?a=1&b=2");
