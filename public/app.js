@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v73";
+  const REELROOM_VERSION = "v74";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -454,7 +454,7 @@
     const wrap = $("#collectionList");
     const videoCounts = new Map();
     for (const item of state.items) {
-      if (item.collection && !isLinkItem(item) && !isPostItem(item)) videoCounts.set(item.collection, (videoCounts.get(item.collection) || 0) + 1);
+      if (item.collection) videoCounts.set(item.collection, (videoCounts.get(item.collection) || 0) + 1); // v74 count all items so counts agree
     }
     const choices = $("#collectionHideChoices");
     choices.innerHTML = cols.length ? cols.map(c => `<label class="collection-hide-choice"><input type="checkbox" data-hide-collection="${esc(c)}" ${hiddenCollections().includes(c) ? "checked" : ""}><span>Hide ${esc(c)}</span></label>`).join("") : `<p>No collections yet.</p>`;

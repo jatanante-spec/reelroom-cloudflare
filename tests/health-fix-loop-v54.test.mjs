@@ -10,7 +10,7 @@ const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const api = readFileSync(join(root, "lib", "api-core.mjs"), "utf8");
 const store = readFileSync(join(root, "lib", "store.mjs"), "utf8");
 
-test("the app says v54", () => assert.match(appjs, /const REELROOM_VERSION = "v73";/));
+test("the app says v54", () => assert.match(appjs, /const REELROOM_VERSION = "v74";/));
 test("health loop forces and persists", () => {
   assert.match(appjs, /body: \{ force: true \}/);
   assert.match(appjs, /rounds < 60 && stuck < 3/);

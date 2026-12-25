@@ -6,6 +6,6 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
-test("the app says v71", () => assert.match(appjs, /const REELROOM_VERSION = "v73";/));
+test("the app says v71", () => assert.match(appjs, /const REELROOM_VERSION = "v74";/));
 test("IG upgrade not gated on reel type", () => assert.match(appjs, /active\.platform === "instagram" && !isPostItem\(item\)/));
 test("button mounts in igWindow fallback", () => assert.match(appjs, /getElementById\("stageBox"\) \|\| document\.getElementById\("igWindow"\)/));
