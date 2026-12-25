@@ -1807,3 +1807,15 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .player-shell .player-top { max-width: 100%; }
 .chips { position: relative; z-index: 2; }
 img, video { max-width: 100%; }
+
+/* ===== v66 controls, chips, toolbar ===== */
+.toolbar { flex-wrap: wrap; row-gap: 8px; }
+.chips-wrap { flex: 1 1 100%; order: -1; min-height: 36px; }
+.chips { padding: 2px 0 4px; }
+.chip { flex: none; }
+.player-shell .fs-exit,
+.player-shell.fs-idle .fs-exit {
+  opacity: .92 !important; pointer-events: auto !important; z-index: 60;
+}
+.player-shell .player-top { position: relative; z-index: 55; }
+.player-shell.fs-idle:not(.counting) .player-top { opacity: .92; pointer-events: auto; }

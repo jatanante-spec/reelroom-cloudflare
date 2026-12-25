@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, "public", p), "utf8");
 const html = read("index.html"), appjs = read("app.js"), css = read("styles.css");
 
-test("the app says v45", () => assert.match(appjs, /const REELROOM_VERSION = "v65";/));
+test("the app says v45", () => assert.match(appjs, /const REELROOM_VERSION = "v66";/));
 
 test("Home shelves exist and only show on the unfiltered home view", () => {
   for (const id of ["homeShelves", "homeHero", "homeForYouRail", "homeUnwatchedRail"]) assert.ok(html.includes(`id="${id}"`), "missing #" + id);
