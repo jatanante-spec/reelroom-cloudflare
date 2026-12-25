@@ -1819,3 +1819,9 @@ img, video { max-width: 100%; }
 }
 .player-shell .player-top { position: relative; z-index: 55; }
 .player-shell.fs-idle:not(.counting) .player-top { opacity: .92; pointer-events: auto; }
+
+/* ===== v67 player chrome always reachable ===== */
+.player-shell .fs-bar { z-index: 70; }
+.player-shell .fs-exit { z-index: 71; }
+.player-shell.pseudo-fs .player-top,
+.player-shell:fullscreen .player-top { z-index: 69; }
