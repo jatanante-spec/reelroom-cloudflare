@@ -1793,3 +1793,7 @@ body.tv-mode .main { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0p
 /* ===== v60 reading mode ===== */
 .fb-native-post { padding-top: env(safe-area-inset-top, 0px); }
 .fb-native-post header { padding-top: 22px; }
+
+/* ===== v64 native post width + no side clipping ===== */
+.fb-native-post { max-width: 100%; box-sizing: border-box; margin: 0 auto; }
+.fb-native-post img { max-width: 100%; }
