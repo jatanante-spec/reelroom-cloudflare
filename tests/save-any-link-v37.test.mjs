@@ -19,7 +19,7 @@ const meta = readFileSync(join(root, "lib", "metadata.mjs"), "utf8");
 const api = readFileSync(join(root, "lib", "api-core.mjs"), "utf8");
 
 test("the app says v37", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v60";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v61";/);
 });
 
 test("a website is saved as a link, not as a video", async () => {

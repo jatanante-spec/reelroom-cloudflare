@@ -19,7 +19,7 @@ function fnBody(name, nextName) {
   return appjs.slice(start, end);
 }
 
-test("the app says v56", () => assert.match(appjs, /const REELROOM_VERSION = "v60";/));
+test("the app says v56", () => assert.match(appjs, /const REELROOM_VERSION = "v61";/));
 
 test("Escape closes the sort menu before anything else", () => {
   const esc = appjs.indexOf('if (e.key === "Escape" && (closeSortMenu() || closeMoreMenu())) return;');

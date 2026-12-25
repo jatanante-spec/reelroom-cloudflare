@@ -15,7 +15,7 @@ const appjs = read("app.js");
 const css = read("styles.css");
 
 test("the app says v40", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v60";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v61";/);
 });
 
 test("the pill row is wrapped for fade hints", () => {
