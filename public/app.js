@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v62";
+  const REELROOM_VERSION = "v63";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -2015,7 +2015,7 @@
     }
     syncIgButtons();
     if (state.igActive && isPostItem(item)) flashSwipeHint("Swipe sideways for more photos");
-    if (item.platform === "facebook" && isPostItem(item)) flashSwipeHint("Scroll to read · buttons for next");
+    if (item.platform === "facebook" && isPostItem(item)) flashSwipeHint("Scroll to read · swipe up at end for next");
 
     state.fbAutoFit = item.platform === "facebook" && !useBackup && !embed.includes("/plugins/post.php");
     lastFitKey = "";
@@ -4691,10 +4691,17 @@
         // Caption gestures always belong to the caption, including at its ends.
         state.swipeTouch = null;
         if (e.target && e.target.closest && e.target.closest(".player-post-text")) return;
-        // v62: reading/carousel posts own their gestures (scroll/slides)
+        // v62/v63: posts own their gestures; smart swipe at the ends moves on
         const curItem = currentList()[state.playerIndex];
-        if (curItem && isPostItem(curItem) && ["facebook", "instagram"].includes(curItem.platform)) return;
-        if (e.target && e.target.closest && e.target.closest(".fb-native-post")) return;
+        if (curItem && isPostItem(curItem) && curItem.platform === "instagram") return;
+        if (curItem && isPostItem(curItem) && curItem.platform === "facebook") {
+          const art = document.querySelector(".fb-native-post");
+          const t0 = e.touches[0];
+          state.swipeTouch = t0 ? { x: t0.clientX, y: t0.clientY, t: Date.now(), post: true,
+            atTop: !art || art.scrollTop <= 2,
+            atEnd: !art || art.scrollTop + art.clientHeight >= art.scrollHeight - 2 } : null;
+          return;
+        }
         if (prefs.swipeNav === "edges" && !edge && !targetOk) return;
         state.swipeTouch = { x: t.clientX, y: t.clientY, t: Date.now() };
       }, { passive: true });
@@ -4706,6 +4713,11 @@
         // Accept a natural shorter/slower swipe, but keep taps, diagonal
         // motions and caption scrolling from becoming navigation.
         if (Date.now() - s.t > 1500) return;
+        if (s.post) { // v63 smart swipe: at caption end/top, reel gesture moves on
+          if (dy < -60 && s.atEnd) { state.lastSwipeAt = Date.now(); swipeStep(1); }
+          else if (dy > 60 && s.atTop) { state.lastSwipeAt = Date.now(); swipeStep(-1); }
+          return;
+        }
         if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx) * 1.4) { state.lastSwipeAt = Date.now(); swipeStep(dy < 0 ? 1 : -1); }
       }, { passive: true });
       shellEl.addEventListener("touchcancel", () => { state.swipeTouch = null; }, { passive: true });
