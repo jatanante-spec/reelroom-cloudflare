@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v63";
+  const REELROOM_VERSION = "v64";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -4721,6 +4721,18 @@
         if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx) * 1.4) { state.lastSwipeAt = Date.now(); swipeStep(dy < 0 ? 1 : -1); }
       }, { passive: true });
       shellEl.addEventListener("touchcancel", () => { state.swipeTouch = null; }, { passive: true });
+      // v64: mouse wheel at caption ends moves on, like smart swipe
+      shellEl.addEventListener("wheel", (e) => {
+        const curItem = currentList()[state.playerIndex];
+        if (!curItem || !isPostItem(curItem) || curItem.platform !== "facebook") return;
+        const art = document.querySelector(".fb-native-post"); if (!art) return;
+        const now = Date.now();
+        if (now - (state.lastWheelStepAt || 0) < 900) return;
+        const atEnd = art.scrollTop + art.clientHeight >= art.scrollHeight - 2;
+        const atTop = art.scrollTop <= 2;
+        if (e.deltaY > 24 && atEnd) { state.lastWheelStepAt = now; swipeStep(1); }
+        else if (e.deltaY < -24 && atTop) { state.lastWheelStepAt = now; swipeStep(-1); }
+      }, { passive: true });
     }
     window.addEventListener("blur", () => {
       if (inFullscreen() && !$("#playerShell")?.classList.contains("fs-idle")) showFsControls();
