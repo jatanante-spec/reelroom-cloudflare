@@ -14,7 +14,7 @@ const image = "https://scontent.xx.fbcdn.net/photo.jpg?oe=70000000";
 const plugin = `<img src="${image.replace(/&/g, "&amp;")}" width="500" height="500"><div data-testid="post_message">Caption here</div>`;
 
 test("the app says v44", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v59";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v60";/);
 });
 
 test("a share-link post resolves in the background and gets its photo", async () => {

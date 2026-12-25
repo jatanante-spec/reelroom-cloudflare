@@ -1789,3 +1789,7 @@ body.tv-mode .tv-hint {
   text-overflow: ellipsis;
 }
 body.tv-mode .main { padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px)); }
+
+/* ===== v60 reading mode ===== */
+.fb-native-post { padding-top: env(safe-area-inset-top, 0px); }
+.fb-native-post header { padding-top: 22px; }

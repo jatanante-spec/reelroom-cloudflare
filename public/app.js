@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v59";
+  const REELROOM_VERSION = "v60";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -1746,10 +1746,12 @@
   function updateSwipeLayer() {
     const layer = $("#swipeLayer"); if (!layer) return;
     const crop = $("#cropAdjust");
-    const igPost = state.igActive && isPostItem(currentList()[state.playerIndex]);
+    const cur = currentList()[state.playerIndex];
+    const igPost = state.igActive && isPostItem(cur);
+    const fbPost = cur && cur.platform === "facebook" && isPostItem(cur);
     const on = prefs.swipeNav === "anywhere" && !$("#playerModal").hidden &&
       state.playerView === "big" && !state.moreOpen && !state.backGuardOpen && $("#orgModal").hidden && (!crop || crop.hidden) &&
-      !igPost; // v57 carousel mode: Instagram owns the sideways swipe
+      !igPost && !fbPost; // v57 carousel / v60 reading mode: post owns the scroll
     layer.hidden = !on;
     if (on) layoutSwipeZones();
   }
@@ -2013,6 +2015,7 @@
     }
     syncIgButtons();
     if (state.igActive && isPostItem(item)) flashSwipeHint("Swipe sideways for more photos");
+    if (item.platform === "facebook" && isPostItem(item)) flashSwipeHint("Scroll to read · buttons for next");
 
     state.fbAutoFit = item.platform === "facebook" && !useBackup && !embed.includes("/plugins/post.php");
     lastFitKey = "";

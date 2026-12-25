@@ -8,10 +8,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
 
-test("the app says v57", () => assert.match(appjs, /const REELROOM_VERSION = "v59";/));
+test("the app says v57", () => assert.match(appjs, /const REELROOM_VERSION = "v60";/));
 test("swipe layer steps aside for IG photo posts", () => {
-  assert.match(appjs, /const igPost = state\.igActive && isPostItem/);
-  assert.match(appjs, /!igPost; \/\/ v57 carousel mode/);
+  assert.match(appjs, /const igPost = state\.igActive && isPostItem\(cur\)/);
+  assert.match(appjs, /!igPost && !fbPost;/);
 });
 test("hint + full-screen post stage", () => {
   assert.match(appjs, /Swipe sideways for more photos/);
