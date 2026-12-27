@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v78";
+  const REELROOM_VERSION = "v79";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -2601,7 +2601,7 @@
     if (colWrap) {
       // v27: include the draft collection so a newly created name shows as a selected chip.
       const cols = [...new Set([...allCollections(), ...(state.orgCol ? [state.orgCol] : [])])].sort();
-      colWrap.innerHTML = cols.map((c) => `<button class="org-pick ${state.orgCol === c && state.orgColTouched ? "on" : ""}" data-col="${esc(c)}"${colStyle(c)}>📁 ${esc(c)}</button>`).join("") +
+      colWrap.innerHTML = cols.map((c) => `<button class="org-pick ${state.orgCol === c && state.orgColTouched ? "on" : ""}" data-col="${esc(c)}"${colStyle(c)}>${state.orgCol === c && state.orgColTouched ? "✓ " : ""}📁 ${esc(c)}</button>`).join("") +
         `<button class="org-pick ${state.orgCol === "" && state.orgColTouched ? "on" : ""}" data-col="">None</button>`;
       colWrap.querySelectorAll("[data-col]").forEach((b) => b.addEventListener("click", () => { state.orgCol = b.dataset.col; state.orgColTouched = true; renderOrg(); }));
     }
