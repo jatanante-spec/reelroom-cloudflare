@@ -1852,3 +1852,12 @@ img, video { max-width: 100%; }
   background: #111 !important; color: #fff !important;
   border: 2px solid #fff; font-size: 16px;
 }
+
+/* ===== v76 IG centering (John screenshot: shifted left, footer spill) ===== */
+.ig-window.cropping.ig-reel-crop,
+.ig-window.cropping.ig-post-crop {
+  left: 50% !important;
+  transform: translateX(-50%);
+  overflow: hidden !important;
+  max-width: 100vw !important;
+}
