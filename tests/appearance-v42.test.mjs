@@ -13,7 +13,7 @@ const appjs = read("app.js");
 const css = read("styles.css");
 
 test("the app says v42", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v76";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v77";/);
 });
 
 test("all three themes exist as variable sets", () => {

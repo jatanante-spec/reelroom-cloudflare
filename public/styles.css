@@ -1861,3 +1861,7 @@ img, video { max-width: 100%; }
   overflow: hidden !important;
   max-width: 100vw !important;
 }
+
+/* ===== v77 IG iframe cap fix ===== */
+/* v65's .player-stage iframe max-width capped the scaled IG iframe, shifting it left. */
+.player-stage .ig-window > iframe { max-width: none !important; }
