@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v77";
+  const REELROOM_VERSION = "v78";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -2502,7 +2502,7 @@
   function renderBulkChips() {
     const colWrap = $("#bulkColChips"), tagWrap = $("#bulkTagChips");
     if (colWrap) {
-      colWrap.innerHTML = allCollections().map((c) => `<button type="button" class="org-pick" data-bcol="${esc(c)}">📁 ${esc(c)}</button>`).join("");
+      colWrap.innerHTML = allCollections().map((c) => `<button type="button" class="org-pick" data-bcol="${esc(c)}"${colStyle(c)}>📁 ${esc(c)}</button>`).join("");
       colWrap.querySelectorAll("[data-bcol]").forEach((b) => b.addEventListener("click", () => {
         const f = $("#bulkCollection"); if (!f) return;
         f.value = b.dataset.bcol; f.dispatchEvent(new Event("input"));
@@ -2590,6 +2590,9 @@
     updateSwipeLayer();
     updateDock(); updateTopbar();
   }
+  const COL_COLORS = ["#f5c518","#22c55e","#3b82f6","#ef4444","#a855f7","#f97316","#ec4899","#14b8a6"];
+  function colColor(c) { return (prefs.collectionColors || {})[c] || ""; }
+  function colStyle(c) { const col = colColor(c); return col ? ` style="background:${col}33;border-color:${col};color:inherit"` : ""; }
   function renderOrg() {
     const active = document.activeElement;
     const focusCol = active && active.hasAttribute("data-col") ? active.dataset.col : null;
@@ -2598,9 +2601,19 @@
     if (colWrap) {
       // v27: include the draft collection so a newly created name shows as a selected chip.
       const cols = [...new Set([...allCollections(), ...(state.orgCol ? [state.orgCol] : [])])].sort();
-      colWrap.innerHTML = cols.map((c) => `<button class="org-pick ${state.orgCol === c && state.orgColTouched ? "on" : ""}" data-col="${esc(c)}">📁 ${esc(c)}</button>`).join("") +
+      colWrap.innerHTML = cols.map((c) => `<button class="org-pick ${state.orgCol === c && state.orgColTouched ? "on" : ""}" data-col="${esc(c)}"${colStyle(c)}>📁 ${esc(c)}</button>`).join("") +
         `<button class="org-pick ${state.orgCol === "" && state.orgColTouched ? "on" : ""}" data-col="">None</button>`;
       colWrap.querySelectorAll("[data-col]").forEach((b) => b.addEventListener("click", () => { state.orgCol = b.dataset.col; state.orgColTouched = true; renderOrg(); }));
+    }
+    const colColors = $("#orgColColors");
+    if (colColors) {
+      colColors.innerHTML = state.orgCol ? `<span class="org-sub">Colour for “${esc(state.orgCol)}”:</span> ` + COL_COLORS.map((col) => `<button type="button" class="col-swatch ${colColor(state.orgCol) === col ? "on" : ""}" data-colcolor="${col}" style="background:${col}" aria-label="Colour ${col}"></button>`).join("") : "";
+      colColors.querySelectorAll("[data-colcolor]").forEach((b) => b.addEventListener("click", () => {
+        prefs.collectionColors = prefs.collectionColors || {};
+        if (prefs.collectionColors[state.orgCol] === b.dataset.colcolor) delete prefs.collectionColors[state.orgCol];
+        else prefs.collectionColors[state.orgCol] = b.dataset.colcolor;
+        savePrefs(); renderOrg(); render();
+      }));
     }
     if (tagWrap) {
       // v27: include draft tags so newly added tags show as selected chips.
@@ -3870,7 +3883,7 @@
     const cc = {}; state.items.forEach((i) => { if (i.collection) cc[i.collection] = (cc[i.collection] || 0) + 1; });
     const cw = $("#jumpCols");
     if (cw) {
-      cw.innerHTML = Object.entries(cc).sort().map(([c, n]) => `<button class="org-pick" data-jcol="${esc(c)}" aria-label="${esc(c)}, ${n} videos">📁 ${esc(c)} <span class="n">${n}</span></button>`).join("") || `<span class="org-sub">No collections yet</span>`;
+      cw.innerHTML = Object.entries(cc).sort().map(([c, n]) => `<button class="org-pick" data-jcol="${esc(c)}"${colStyle(c)} aria-label="${esc(c)}, ${n} videos">📁 ${esc(c)} <span class="n">${n}</span></button>`).join("") || `<span class="org-sub">No collections yet</span>`;
       cw.querySelectorAll("[data-jcol]").forEach((b) => b.addEventListener("click", () => { state.collection = b.dataset.jcol; state.view = "all"; $("#jumpModal").hidden = true; render(); scrollToTop(); }));
     }
     const tc = {}; state.items.forEach((i) => (i.tags || []).forEach((t) => { tc[t] = (tc[t] || 0) + 1; }));
