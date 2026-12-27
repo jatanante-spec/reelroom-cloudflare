@@ -16,7 +16,7 @@ const appjs = read("app.js");
 const css = read("styles.css");
 
 test("the app says the current version", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v77";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v78";/);
 });
 
 test("organising several videos no longer wipes their collection and tags", () => {
@@ -77,8 +77,8 @@ test("the bulk paste tab offers your own collections and tags as chips", () => {
 
 test("tags that every selected video already has are marked", () => {
   const fn = appjs.slice(appjs.indexOf("function renderOrg()"));
-  assert.match(fn.slice(0, 2200), /const common = new Set\(/);
-  assert.match(fn.slice(0, 2200), /\$\{already \? " ✓" : ""\}/);
+  assert.match(fn.slice(0, 3600), /const common = new Set\(/);
+  assert.match(fn.slice(0, 3600), /\$\{already \? " ✓" : ""\}/);
 });
 
 test("the tags of a group can be cleared on purpose", () => {

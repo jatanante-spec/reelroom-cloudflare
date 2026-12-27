@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
 
-test("the app says v68", () => assert.match(appjs, /const REELROOM_VERSION = "v77";/));
+test("the app says v68", () => assert.match(appjs, /const REELROOM_VERSION = "v78";/));
 
 test("controls are shown on every big-view render, Facebook and Instagram alike", () => {
   // renderPlayer is the single render path for every platform/embed type,
@@ -55,7 +55,7 @@ test("other chrome still auto-hides on the 7s timer; manual hide still respected
 });
 
 test("close ✕ is exempt from auto-hide in every big-view state", () => {
-  const block = css.slice(css.indexOf("v68 persistent close"));
+  const block = css.slice(css.indexOf("v68 persistent close"), css.indexOf("v69"));
   assert.match(block, /\.player-shell\.pseudo-fs \.fs-exit,\s*\.player-shell:fullscreen \.fs-exit \{[^}]*visibility: visible !important;[^}]*opacity: \.92 !important;[^}]*pointer-events: auto !important;/s);
   // The exemption must come after the idle rules that hide the ✕.
   assert.ok(css.indexOf("v68 persistent close") > css.lastIndexOf("visibility: hidden"),

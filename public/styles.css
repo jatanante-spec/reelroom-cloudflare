@@ -1865,3 +1865,8 @@ img, video { max-width: 100%; }
 /* ===== v77 IG iframe cap fix ===== */
 /* v65's .player-stage iframe max-width capped the scaled IG iframe, shifting it left. */
 .player-stage .ig-window > iframe { max-width: none !important; }
+
+/* ===== v78 folder colours (B whole chip tinted) ===== */
+.org-colors { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0; }
+.col-swatch { width:30px; height:30px; border-radius:50%; border:3px solid transparent; cursor:pointer; }
+.col-swatch.on { border-color:#fff; outline:2px solid #888; }
