@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v89";
+  const REELROOM_VERSION = "v90";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -2616,6 +2616,30 @@
   const COL_COLORS = ["#f5c518","#22c55e","#3b82f6","#ef4444","#a855f7","#f97316","#ec4899","#14b8a6"];
   function colColor(c) { return (prefs.collectionColors || {})[c] || ""; }
   function colStyle(c) { const col = colColor(c); return col ? ` style="background:${col}33;border-color:${col};color:inherit"` : ""; }
+
+  // v90 auto-sorter: fingerprint each collection from its videos.
+  function suggestCollection(item) {
+    if (!item) return null;
+    const words = (t) => new Set(String(t || "").toLowerCase().match(/[a-z]{3,}/g) || []);
+    const mine = words([item.title, item.post_text, (item.tags || []).join(" ")].join(" "));
+    const author = String(item.author || item.channel || "").toLowerCase();
+    const scores = {};
+    for (const other of state.items) {
+      if (!other.collection || other.id === item.id) continue;
+      let pts = 0;
+      const oa = String(other.author || other.channel || "").toLowerCase();
+      if (author && oa && author === oa) pts += 50;
+      const ow = words([other.title, (other.tags || []).join(" ")].join(" "));
+      for (const w of mine) if (ow.has(w)) pts += 3;
+      if (pts) scores[other.collection] = (scores[other.collection] || 0) + pts;
+    }
+    const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+    if (!ranked.length) return null;
+    const total = ranked.reduce((n, [, v]) => n + v, 0);
+    return { name: ranked[0][0], pct: Math.round(100 * ranked[0][1] / total),
+             second: ranked[1] ? { name: ranked[1][0], pct: Math.round(100 * ranked[1][1] / total) } : null };
+  }
+
   function renderOrg() {
     const active = document.activeElement;
     const focusCol = active && active.hasAttribute("data-col") ? active.dataset.col : null;
@@ -2628,6 +2652,9 @@
         `<button class="org-pick ${state.orgCol === "" && state.orgColTouched ? "on" : ""}" data-col="">None</button>`;
       colWrap.querySelectorAll("[data-col]").forEach((b) => b.addEventListener("click", () => { state.orgCol = b.dataset.col; state.orgColTouched = true; renderOrg(); }));
     }
+    const sugItem = state.orgSingle ? state.items.find((i) => i.id === state.orgIds[0]) : null;
+    const suggestion = sugItem && !sugItem.collection ? suggestCollection(sugItem) : null;
+    if (suggestion && suggestion.pct >= 40 && !state.orgCol) { state.orgCol = suggestion.name; state.orgColTouched = true; }
     const colColors = $("#orgColColors");
     if (colColors) {
       colColors.innerHTML = state.orgCol ? `<span class="org-sub">Colour for “${esc(state.orgCol)}”:</span> ` + COL_COLORS.map((col) => `<button type="button" class="col-swatch ${colColor(state.orgCol) === col ? "on" : ""}" data-colcolor="${col}" style="background:${col}" aria-label="Colour ${col}"></button>`).join("") : "";
