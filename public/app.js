@@ -2644,6 +2644,9 @@
     const active = document.activeElement;
     const focusCol = active && active.hasAttribute("data-col") ? active.dataset.col : null;
     const focusTag = active && active.hasAttribute("data-tag") ? active.dataset.tag : null;
+    const sugItem = state.orgSingle ? state.items.find((i) => i.id === state.orgIds[0]) : null;
+    const suggestion = sugItem && !sugItem.collection ? suggestCollection(sugItem) : null;
+    if (suggestion && suggestion.pct >= 40 && !state.orgCol) { state.orgCol = suggestion.name; state.orgColTouched = true; }
     const colWrap = $("#orgColChips"), tagWrap = $("#orgTagChips");
     if (colWrap) {
       // v27: include the draft collection so a newly created name shows as a selected chip.
@@ -2652,9 +2655,6 @@
         `<button class="org-pick ${state.orgCol === "" && state.orgColTouched ? "on" : ""}" data-col="">None</button>`;
       colWrap.querySelectorAll("[data-col]").forEach((b) => b.addEventListener("click", () => { state.orgCol = b.dataset.col; state.orgColTouched = true; renderOrg(); }));
     }
-    const sugItem = state.orgSingle ? state.items.find((i) => i.id === state.orgIds[0]) : null;
-    const suggestion = sugItem && !sugItem.collection ? suggestCollection(sugItem) : null;
-    if (suggestion && suggestion.pct >= 40 && !state.orgCol) { state.orgCol = suggestion.name; state.orgColTouched = true; }
     const colColors = $("#orgColColors");
     if (colColors) {
       colColors.innerHTML = state.orgCol ? `<span class="org-sub">Colour for “${esc(state.orgCol)}”:</span> ` + COL_COLORS.map((col) => `<button type="button" class="col-swatch ${colColor(state.orgCol) === col ? "on" : ""}" data-colcolor="${col}" style="background:${col}" aria-label="Colour ${col}"></button>`).join("") : "";
@@ -2705,7 +2705,7 @@
         else if (state.orgTags.size) bits.push("adds " + [...state.orgTags].map((t) => "#" + t).join(" ") + " (keeps the rest)");
         else bits.push("tags stay as they are");
       }
-      what.textContent = n + (n === 1 ? " video · " : " videos · ") + bits.join(" · ");
+      what.textContent = n + (n === 1 ? " video · " : " videos · ") + bits.join(" · ") + (suggestion ? ` · Suggested: ${suggestion.name} ${suggestion.pct}%` : "");
     }
     const clearBtn = $("#orgClearTagsBtn");
     if (clearBtn) {
