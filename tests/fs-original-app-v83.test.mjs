@@ -5,4 +5,4 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
-test("v83 fs original app", () => { assert.match(appjs, /REELROOM_VERSION = "v89"/); assert.match(appjs, /mo\.href = appUrl/); });
+test("v83 fs original app", () => { assert.match(appjs, /REELROOM_VERSION = "v90"/); assert.match(appjs, /mo\.href = appUrl/); });
