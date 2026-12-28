@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v79";
+  const REELROOM_VERSION = "v80";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -1901,6 +1901,24 @@
     wrap.title = [item.collection ? `Collection: ${item.collection}` : "No collection", ...(item.tags || []).map((t) => `#${t}`)].join(" · ");
   }
 
+
+  // v80: open in the platform app on Android via intent, browser fallback.
+  function appUrl(url) {
+    try {
+      if (!/Android/i.test(navigator.userAgent || "")) return url;
+      const u = new URL(url);
+      const pkgs = { "youtube.com": "com.google.android.youtube", "youtu.be": "com.google.android.youtube",
+        "instagram.com": "com.instagram.android", "facebook.com": "com.facebook.katana",
+        "fb.watch": "com.facebook.katana", "tiktok.com": "com.zhiliaoapp.musically" };
+      const host = u.hostname.replace(/^www\.|^m\./, "");
+      const pkg = pkgs[host];
+      if (!pkg) return url;
+      return "intent://" + u.host + u.pathname + u.search +
+        "#Intent;scheme=https;package=" + pkg +
+        ";S.browser_fallback_url=" + encodeURIComponent(url) + ";end";
+    } catch { return url; }
+  }
+
   function renderPlayer(item) {
     $("#playerShell").classList.toggle("player-has-video", !isPostItem(item));
     renderPlayerOrg(item);
@@ -1934,7 +1952,7 @@
     }
     syncCaptionLayout();
     $("#playerSub").textContent = [item.author, PLATFORM_LABEL[item.platform], TYPE_LABEL[item.media_type], item.collection].filter(Boolean).join(" · ");
-    $("#openOriginalBtn").href = safeUrl(item.canonical_url || item.url);
+    $("#openOriginalBtn").href = appUrl(safeUrl(item.canonical_url || item.url));
     $("#favBtn").textContent = item.favorite ? "★ Favorited" : "☆ Favorite";
     $("#watchedBtn").textContent = item.watched ? "✓ Watched" : "Mark watched";
 
@@ -1968,7 +1986,7 @@
       addBackupBtn.hidden = false;
       addBackupBtn.textContent = hasBackup ? "Change backup link" : "Add backup link";
     }
-    $("#openOriginalBtn").href = active.url || safeUrl(item.canonical_url || item.url);
+    $("#openOriginalBtn").href = appUrl(active.url || safeUrl(item.canonical_url || item.url));
 
     const fbPostBtn = $("#fbPostPlayerBtn");
     const fbVideoBtn = $("#fbVideoPlayerBtn");
@@ -4502,7 +4520,7 @@
         else if (act === "org") openOrg([item.id]);
         else if (act === "edit") openEdit(item);
         else if (act === "delete") deleteItem(item);
-        else if (act === "original") { const u = bestUrl(item); if (u) window.open(u, "_blank", "noopener"); }
+        else if (act === "original") { const u = bestUrl(item); if (u) window.open(appUrl(u), "_blank", "noopener"); }
       });
     }
     // v24 C: chip + clipboard watch
