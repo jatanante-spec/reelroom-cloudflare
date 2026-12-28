@@ -7,5 +7,5 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
-test("the app says v76", () => assert.match(appjs, /const REELROOM_VERSION = "v83";/));
+test("the app says v76", () => assert.match(appjs, /const REELROOM_VERSION = "v84";/));
 test("ig window centred", () => assert.match(css, /left: 50% !important;\s*transform: translateX\(-50%\);/));
