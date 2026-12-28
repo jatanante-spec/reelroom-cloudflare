@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v87";
+  const REELROOM_VERSION = "v88";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -4708,6 +4708,13 @@
       p.hidden = !open; p.classList.toggle("open", open);
       if (b) b.setAttribute("aria-pressed", String(open));
       if (open) { clearTimeout(fsIdleTimer); const z = $("#caZoomIn"); if (z) z.focus(); }
+    });
+    const fsShare = $("#fsMoreShareBtn");
+    if (fsShare) fsShare.addEventListener("click", async () => {
+      const item = currentList()[state.playerIndex]; if (!item) return;
+      const url = safeUrl(item.canonical_url || item.url);
+      try { await navigator.share({ title: displayTitle(item), url }); }
+      catch { try { await navigator.clipboard.writeText(url); toast("Link copied — paste it in the app"); } catch {} }
     });
     const fsOrig = $("#fsMoreOriginalBtn");
     if (fsOrig) fsOrig.addEventListener("click", () => closeFsMore());
