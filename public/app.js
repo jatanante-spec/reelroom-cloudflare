@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v81";
+  const REELROOM_VERSION = "v82";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -1905,7 +1905,7 @@
   // v80: open in the platform app on Android via intent, browser fallback.
   function openExternal(url) {
     const u = appUrl(url);
-    if (u.startsWith("intent://")) { window.location.href = u; return; }
+    if (u.startsWith("intent://") || u.startsWith("vnd.youtube://")) { window.location.href = u; return; }
     window.open(u, "_blank", "noopener");
   }
   function appUrl(url) {
@@ -1918,6 +1918,10 @@
       const host = u.hostname.replace(/^www\.|^m\./, "");
       const pkg = pkgs[host];
       if (!pkg) return url;
+      if (pkg === "com.google.android.youtube") {
+        const id = u.searchParams.get("v") || u.pathname.split("/").filter(Boolean).pop();
+        if (id) return "vnd.youtube://" + id;
+      }
       return "intent://" + u.host + u.pathname + u.search +
         "#Intent;scheme=https;package=" + pkg +
         ";S.browser_fallback_url=" + encodeURIComponent(url) + ";end";
