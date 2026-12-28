@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v80";
+  const REELROOM_VERSION = "v81";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -1903,6 +1903,11 @@
 
 
   // v80: open in the platform app on Android via intent, browser fallback.
+  function openExternal(url) {
+    const u = appUrl(url);
+    if (u.startsWith("intent://")) { window.location.href = u; return; }
+    window.open(u, "_blank", "noopener");
+  }
   function appUrl(url) {
     try {
       if (!/Android/i.test(navigator.userAgent || "")) return url;
@@ -4520,7 +4525,7 @@
         else if (act === "org") openOrg([item.id]);
         else if (act === "edit") openEdit(item);
         else if (act === "delete") deleteItem(item);
-        else if (act === "original") { const u = bestUrl(item); if (u) window.open(appUrl(u), "_blank", "noopener"); }
+        else if (act === "original") { const u = bestUrl(item); if (u) openExternal(u); }
       });
     }
     // v24 C: chip + clipboard watch
