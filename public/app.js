@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v84";
+  const REELROOM_VERSION = "v85";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -1919,7 +1919,7 @@
       const pkg = pkgs[host];
       if (!pkg) return url;
       return "intent://" + u.host + u.pathname + u.search +
-        "#Intent;scheme=https;package=" + pkg +
+        "#Intent;action=android.intent.action.VIEW;scheme=https;package=" + pkg +
         ";S.browser_fallback_url=" + encodeURIComponent(url) + ";end";
     } catch { return url; }
   }
