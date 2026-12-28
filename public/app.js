@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v88";
+  const REELROOM_VERSION = "v89";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -4717,7 +4717,14 @@
       catch { try { await navigator.clipboard.writeText(url); toast("Link copied — paste it in the app"); } catch {} }
     });
     const fsOrig = $("#fsMoreOriginalBtn");
-    if (fsOrig) fsOrig.addEventListener("click", () => closeFsMore());
+    if (fsOrig) fsOrig.addEventListener("click", async (e) => {
+      closeFsMore();
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches && navigator.share) {
+        e.preventDefault();
+        const item = currentList()[state.playerIndex]; if (!item) return;
+        try { await navigator.share({ title: displayTitle(item), url: safeUrl(item.canonical_url || item.url) }); } catch {}
+      }
+    });
     on("#caZoomIn", () => nudgeInstagram("zoom", 1));
     on("#caZoomOut", () => nudgeInstagram("zoom", -1));
     on("#caUp", () => nudgeInstagram("dy", -1));
