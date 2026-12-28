@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v82";
+  const REELROOM_VERSION = "v83";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -1372,7 +1372,7 @@
     const fav = $("#fsFavBtn"); if (fav) { fav.textContent = item.favorite ? "★" : "☆"; fav.title = item.favorite ? "Remove from favorites" : "Add to favorites"; fav.setAttribute("aria-label", fav.title); fav.setAttribute("aria-pressed", String(!!item.favorite)); }
     const mf = $("#fsMoreFavBtn"); if (mf) mf.textContent = item.favorite ? "★ Favorited" : "☆ Favorite";
     const mw = $("#fsMoreWatchedBtn"); if (mw) mw.textContent = item.watched ? "✓ Watched" : "Mark watched";
-    const mo = $("#fsMoreOriginalBtn"); if (mo) mo.href = active.url || safeUrl(item.canonical_url || item.url);
+    const mo = $("#fsMoreOriginalBtn"); if (mo) { mo.href = appUrl(active.url || safeUrl(item.canonical_url || item.url)); mo.removeAttribute("target"); }
     const mb = $("#fsMoreBackupBtn"); if (mb) mb.textContent = hasBackup ? "Change backup link" : "Add backup link";
     const ap = $("#fsAutoplayBtn"); if (ap) { ap.textContent = prefs.autoplay ? "On" : "Off"; ap.setAttribute("aria-pressed", String(!!prefs.autoplay)); }
     const sh = $("#fsShuffleBtn"); if (sh) { sh.textContent = prefs.shuffle ? "On" : "Off"; sh.setAttribute("aria-pressed", String(!!prefs.shuffle)); }
@@ -1961,7 +1961,7 @@
     }
     syncCaptionLayout();
     $("#playerSub").textContent = [item.author, PLATFORM_LABEL[item.platform], TYPE_LABEL[item.media_type], item.collection].filter(Boolean).join(" · ");
-    $("#openOriginalBtn").href = appUrl(safeUrl(item.canonical_url || item.url));
+    { const b=$("#openOriginalBtn"); b.href = appUrl(safeUrl(item.canonical_url || item.url)); b.removeAttribute("target"); }
     $("#favBtn").textContent = item.favorite ? "★ Favorited" : "☆ Favorite";
     $("#watchedBtn").textContent = item.watched ? "✓ Watched" : "Mark watched";
 
@@ -1995,7 +1995,7 @@
       addBackupBtn.hidden = false;
       addBackupBtn.textContent = hasBackup ? "Change backup link" : "Add backup link";
     }
-    $("#openOriginalBtn").href = appUrl(active.url || safeUrl(item.canonical_url || item.url));
+    { const b=$("#openOriginalBtn"); b.href = appUrl(active.url || safeUrl(item.canonical_url || item.url)); b.removeAttribute("target"); }
 
     const fbPostBtn = $("#fbPostPlayerBtn");
     const fbVideoBtn = $("#fbVideoPlayerBtn");
