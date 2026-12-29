@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v90";
+  const REELROOM_VERSION = "v91";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -3595,6 +3595,10 @@
       stat(s.duplicates, "possible duplicates");
     const fix = $("#healthFixThumbsBtn");
     if (fix) { fix.disabled = s.missingThumbs === 0; fix.textContent = s.missingThumbs ? `Fix ${s.missingThumbs} missing thumbnail${s.missingThumbs === 1 ? "" : "s"}` : "All thumbnails present ✓"; }
+    // v91: mirror the thumbnail button — at 0 duplicates the review
+    // button must not invite a tap into an empty list.
+    const dup = $("#healthDuplicatesBtn");
+    if (dup) { dup.disabled = s.duplicates === 0; dup.textContent = s.duplicates ? `Review possible duplicates (${s.duplicates})` : "No possible duplicates ✓"; }
   }
   function openHealth() { state.healthOpen = true; if (state.forYouOpen) closeForYou(); render(); scrollToTop(); }
   function closeHealth() { state.healthOpen = false; render(); }
