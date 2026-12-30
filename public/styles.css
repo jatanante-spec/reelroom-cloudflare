@@ -1873,3 +1873,7 @@ img, video { max-width: 100%; }
 
 /* ===== v79 clearer selection: tint=colour, solid white+check=chosen ===== */
 .org-pick.on { background:#fff !important; color:#000 !important; border-color:#fff !important; font-weight:800; }
+
+/* v92 shelf edge fade */
+.shelf { position: relative; }
+.shelf::after { content:""; position:absolute; right:0; top:34px; bottom:0; width:44px; pointer-events:none; background:linear-gradient(to right, transparent, var(--bg)); }
