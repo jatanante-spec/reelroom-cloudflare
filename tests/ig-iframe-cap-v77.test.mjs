@@ -6,5 +6,5 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const css = readFileSync(join(root, "public", "styles.css"), "utf8");
-test("v77", () => assert.match(appjs, /REELROOM_VERSION = "v96"/));
+test("v77", () => assert.match(appjs, /REELROOM_VERSION = "v97"/));
 test("ig iframe uncapped", () => assert.match(css, /\.ig-window > iframe \{ max-width: none !important; \}/));
