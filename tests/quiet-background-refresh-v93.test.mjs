@@ -11,7 +11,7 @@ const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 // failed and loadItems toasted it, and renderHome rebuilt the random
 // For You shelf on every render.
 test("v93 background reloads are silent and report failure to callers", () => {
-  assert.match(appjs, /REELROOM_VERSION = "v97"/);
+  assert.match(appjs, /REELROOM_VERSION = "v98"/);
   assert.match(appjs, /async function loadItems\(opts = \{\}\)/);
   assert.match(appjs, /const silent = !!opts\.silent && state\.items\.length > 0;/);
   assert.match(appjs, /if \(state\.items\.length && !silent\) toast\(e\.message\);/);
