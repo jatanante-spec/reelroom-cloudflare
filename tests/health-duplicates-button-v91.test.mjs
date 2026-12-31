@@ -8,7 +8,7 @@ const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const html = readFileSync(join(root, "public", "index.html"), "utf8");
 
 test("v91 health duplicates button mirrors the thumbnail button", () => {
-  assert.match(appjs, /REELROOM_VERSION = "v94"/);
+  assert.match(appjs, /REELROOM_VERSION = "v95"/);
   // Button exists in the Health panel.
   assert.match(html, /id="healthDuplicatesBtn"/);
   // At 0 duplicates it is disabled with an honest label; above 0 it
