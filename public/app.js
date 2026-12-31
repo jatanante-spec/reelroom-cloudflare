@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v92";
+  const REELROOM_VERSION = "v93";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -58,6 +58,7 @@
     searchOpen: false,
     mediaFilter: "",
     healthOpen: false,
+    homeForYouIds: null, // v93: stable For You shelf picks for this session
     monthFilter: "",
     selecting: false,
     selected: new Set(),
@@ -144,7 +145,12 @@
   }
 
   // ---------- data ----------
-  async function loadItems() {
+  // v93: background reloads (metadata/thumbnail repair) pass { silent: true }:
+  // the library is already on screen, so a transient server busy (503) must
+  // not toast "Request failed" at John, and callers get false so they back
+  // off instead of retrying every second. User-initiated loads still report.
+  async function loadItems(opts = {}) {
+    const silent = !!opts.silent && state.items.length > 0;
     if (!state.items.length) { state.loading = true; state.loadError = ""; }
     try {
       const fresh = await api("/api/items");
@@ -159,10 +165,12 @@
       });
       schedulePoll();
       scheduleFacebookThumbnails();
+      return true;
     } catch (e) {
       if (e.status === 401) state.authed = false;
       else if (!state.items.length) state.loadError = e.message || "Something went wrong while loading.";
-      if (state.items.length) toast(e.message);
+      if (state.items.length && !silent) toast(e.message);
+      return false;
     } finally {
       // v39: whatever happened, the library area must show something —
       // videos, loading, signed-out, empty, or an error with retry.
@@ -192,8 +200,10 @@
       if (document.hidden || !state.authed) { scheduleFacebookThumbnails(60000); return; }
       if (!$("#orgModal").hidden || !$("#editModal").hidden) { scheduleFacebookThumbnails(8000); return; }
       if (!state.items.some(i => { const due = thumbnailDueAt(i); return due !== null && due <= Date.now(); })) { scheduleFacebookThumbnails(); return; }
-      try { await api("/api/refresh-facebook-thumbnails", {method:"POST"}); await loadItems(); }
-      catch { scheduleFacebookThumbnails(5 * 60000); }
+      try {
+        await api("/api/refresh-facebook-thumbnails", {method:"POST"});
+        if (!(await loadItems({ silent: true }))) scheduleFacebookThumbnails(5 * 60000);
+      } catch { scheduleFacebookThumbnails(5 * 60000); }
     }, wait);
   }
   const META_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
@@ -240,7 +250,7 @@
     let failed = false;
     try {
       await api("/api/refresh-pending", { method: "POST" });
-      await loadItems();
+      if (!(await loadItems({ silent: true }))) failed = true;
     } catch { failed = true; }
     finally { metadataInFlight = false; schedulePoll(failed ? 30000 : 1200); }
   }
@@ -3493,7 +3503,19 @@
       }));
     }
     const byId = new Map(state.items.map((i) => [i.id, i]));
-    const forYou = buildForYou("mix").slice(0, 10).map((e) => byId.get(e.id)).filter(Boolean);
+    // v93: pick the For You shelf once per session. Rebuilding it on every
+    // render meant background metadata refreshes reshuffled the cards under
+    // John's finger. Keep surviving picks in place, top up to 10 only when
+    // some have gone (deleted/hidden); a fresh mix comes with a fresh open.
+    let shelfIds = (state.homeForYouIds || []).filter((id) => { const it = byId.get(id); return it && !collectionIsHidden(it) && !isLinkItem(it) && !isPostItem(it); });
+    if (shelfIds.length < 10) {
+      for (const e of buildForYou("mix")) {
+        if (shelfIds.length >= 10) break;
+        if (!shelfIds.includes(e.id)) shelfIds.push(e.id);
+      }
+    }
+    state.homeForYouIds = shelfIds;
+    const forYou = shelfIds.map((id) => byId.get(id)).filter(Boolean);
     const unwatched = state.items.filter((i) => neverOpened(i) && !collectionIsHidden(i)).slice(0, 10);
     const fill = (sel, items) => {
       const rail = $(sel); if (!rail) return;
