@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v98";
+  const REELROOM_VERSION = "v99";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -4539,7 +4539,7 @@
         healthFix.disabled = true;
         const note = $("#healthNote");
         try {
-          for (let i = 0; i < 10; i++) { const r = await api("/api/refresh-pending", { method: "POST" }).catch(() => null); if (!r || !r.refreshed) break; }
+          const dedicated = await api("/api/repair-missing-thumbnails", { method: "POST" }).catch(() => null); if (note && dedicated) note.textContent = `Repaired ${dedicated.repaired} of ${dedicated.attempted} TikTok/website thumbnails…`;
           let remaining = 1, rounds = 0, stuck = 0, repaired = 0;
           while (remaining > 0 && rounds < 60 && stuck < 3) {
             rounds++;

@@ -10,7 +10,7 @@ const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
 const store = readFileSync(join(root, "lib", "store.mjs"), "utf8");
 const meta = readFileSync(join(root, "lib", "metadata.mjs"), "utf8");
 
-test("the app says v53", () => assert.match(appjs, /const REELROOM_VERSION = "v98";/));
+test("the app says v53", () => assert.match(appjs, /const REELROOM_VERSION = "v99";/));
 
 test("expired queue is found inside SQLite", () => {
   assert.match(store, /async expiredFacebookThumbnails\(thresholdHex, limit, force = false\)/);
@@ -23,6 +23,6 @@ test("thumbnail update writes one item, not the library", () => {
 });
 
 test("health fix survives one endpoint failing", () => {
-  assert.match(appjs, /refresh-pending", \{ method: "POST" \}\)\.catch\(\(\) => null\)/);
+  assert.match(appjs, /repair-missing-thumbnails", \{ method: "POST" \}\)\.catch\(\(\) => null\)/);
   assert.match(appjs, /refresh-facebook-thumbnails", \{ method: "POST", body: \{ force: true \} \}\)\.catch\(\(\) => null\)/);
 });
