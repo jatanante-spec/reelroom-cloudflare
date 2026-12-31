@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v94";
+  const REELROOM_VERSION = "v95";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -4551,7 +4551,7 @@
             if (!fb.updated) stuck++; else stuck = 0;
             await new Promise((r) => setTimeout(r, 600));
           }
-          await api("/api/refresh-pending", { method: "POST" }).catch(() => null);
+          for (let i = 0; i < 10; i++) { const r = await api("/api/refresh-pending", { method: "POST" }).catch(() => null); if (!r || !r.refreshed) break; }
           await loadItems();
           const s = libraryStats();
           if (note) note.textContent = s.missingThumbs ? `${s.missingThumbs} still missing — Facebook may not show those publicly. They retry daily on their own.` : "All thumbnails recovered ✓";
