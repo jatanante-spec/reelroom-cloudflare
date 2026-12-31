@@ -5,4 +5,4 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
-test("v88 share", () => { assert.match(appjs, /REELROOM_VERSION = "v92"/); assert.match(appjs, /navigator\.share/); });
+test("v88 share", () => { assert.match(appjs, /REELROOM_VERSION = "v93"/); assert.match(appjs, /navigator\.share/); });

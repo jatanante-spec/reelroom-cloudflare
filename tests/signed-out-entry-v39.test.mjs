@@ -13,7 +13,7 @@ const html = read("index.html");
 const appjs = read("app.js");
 
 test("the app says v39", () => {
-  assert.match(appjs, /const REELROOM_VERSION = "v92";/);
+  assert.match(appjs, /const REELROOM_VERSION = "v93";/);
 });
 
 test("loading, signed-out and load-error states exist in the page", () => {
@@ -47,9 +47,9 @@ test("render shows exactly one placeholder state and hides the library signed ou
 });
 
 test("a failed first load renders an error state instead of staying blank", () => {
-  const fn = appjs.slice(appjs.indexOf("async function loadItems()"));
-  assert.match(fn.slice(0, 1600), /state\.loadError = e\.message/);
-  assert.match(fn.slice(0, 1600), /finally \{[\s\S]*state\.loading = false;\s+render\(\);/);
+  const fn = appjs.slice(appjs.indexOf("async function loadItems(opts = {})"));
+  assert.match(fn.slice(0, 1900), /state\.loadError = e\.message/);
+  assert.match(fn.slice(0, 1900), /finally \{[\s\S]*state\.loading = false;\s+render\(\);/);
 });
 
 test("sign-in cannot be dismissed by backdrop, Back or Backspace", () => {
