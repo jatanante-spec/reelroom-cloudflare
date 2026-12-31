@@ -5,4 +5,4 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appjs = readFileSync(join(root, "public", "app.js"), "utf8");
-test("v85 intent action", () => { assert.match(appjs, /REELROOM_VERSION = "v99"/); assert.match(appjs, /android\.intent\.action\.VIEW/); });
+test("v85 intent action", () => { assert.match(appjs, /REELROOM_VERSION = "v100"/); assert.match(appjs, /android\.intent\.action\.VIEW/); });
