@@ -633,7 +633,7 @@
     // v37: a saved website shows a globe, not a play button.
     if (isLinkItem(item)) {
       const linkedin = isLinkedInLink(item.canonical_url || item.url);
-      const image = linkedin ? thumbnailFor(item) : "";
+      const image = thumbnailFor(item);
       return `<div class="thumb thumb-web">
         <span class="web-globe" aria-hidden="true">🌐</span>
         ${image ? `<img src="${esc(image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
@@ -1382,7 +1382,7 @@
     const fav = $("#fsFavBtn"); if (fav) { fav.textContent = item.favorite ? "★" : "☆"; fav.title = item.favorite ? "Remove from favorites" : "Add to favorites"; fav.setAttribute("aria-label", fav.title); fav.setAttribute("aria-pressed", String(!!item.favorite)); }
     const mf = $("#fsMoreFavBtn"); if (mf) mf.textContent = item.favorite ? "★ Favorited" : "☆ Favorite";
     const mw = $("#fsMoreWatchedBtn"); if (mw) mw.textContent = item.watched ? "✓ Watched" : "Mark watched";
-    const mo = $("#fsMoreOriginalBtn"); if (mo) { mo.href = appUrl(active.url || safeUrl(item.canonical_url || item.url)); mo.target = "_blank"; mo.removeAttribute("rel"); }
+    const mo = $("#fsMoreOriginalBtn"); if (mo) { mo.href = active.url || safeUrl(item.canonical_url || item.url); mo.target = "_blank"; mo.rel = "noopener noreferrer"; }
     const mb = $("#fsMoreBackupBtn"); if (mb) mb.textContent = hasBackup ? "Change backup link" : "Add backup link";
     const ap = $("#fsAutoplayBtn"); if (ap) { ap.textContent = prefs.autoplay ? "On" : "Off"; ap.setAttribute("aria-pressed", String(!!prefs.autoplay)); }
     const sh = $("#fsShuffleBtn"); if (sh) { sh.textContent = prefs.shuffle ? "On" : "Off"; sh.setAttribute("aria-pressed", String(!!prefs.shuffle)); }
@@ -1967,7 +1967,7 @@
     }
     syncCaptionLayout();
     $("#playerSub").textContent = [item.author, PLATFORM_LABEL[item.platform], TYPE_LABEL[item.media_type], item.collection].filter(Boolean).join(" · ");
-    { const b=$("#openOriginalBtn"); b.href = appUrl(safeUrl(item.canonical_url || item.url)); b.target = "_blank"; b.removeAttribute("rel"); }
+    { const b=$("#openOriginalBtn"); b.href = safeUrl(item.canonical_url || item.url); b.target = "_blank"; b.rel = "noopener noreferrer"; }
     $("#favBtn").textContent = item.favorite ? "★ Favorited" : "☆ Favorite";
     $("#watchedBtn").textContent = item.watched ? "✓ Watched" : "Mark watched";
 
@@ -2001,7 +2001,7 @@
       addBackupBtn.hidden = false;
       addBackupBtn.textContent = hasBackup ? "Change backup link" : "Add backup link";
     }
-    { const b=$("#openOriginalBtn"); b.href = appUrl(active.url || safeUrl(item.canonical_url || item.url)); b.target = "_blank"; b.removeAttribute("rel"); }
+    { const b=$("#openOriginalBtn"); b.href = active.url || safeUrl(item.canonical_url || item.url); b.target = "_blank"; b.rel = "noopener noreferrer"; }
 
     const fbPostBtn = $("#fbPostPlayerBtn");
     const fbVideoBtn = $("#fbVideoPlayerBtn");
@@ -4766,18 +4766,16 @@
     if (fsShare) fsShare.addEventListener("click", async () => {
       const item = currentList()[state.playerIndex]; if (!item) return;
       const url = safeUrl(item.canonical_url || item.url);
-      try { await navigator.share({ title: displayTitle(item), url }); }
-      catch { try { await navigator.clipboard.writeText(url); toast("Link copied — paste it in the app"); } catch {} }
+      if (!url) { toast("This item has no valid link to share."); return; }
+      if (typeof navigator.share === "function") {
+        try { await navigator.share({ title: displayTitle(item), url }); return; }
+        catch (err) { if (err?.name === "AbortError") return; }
+      }
+      try { if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable"); await navigator.clipboard.writeText(url); toast("Link copied — paste it in the app"); }
+      catch { window.prompt("Copy this link to share it:", url); }
     });
     const fsOrig = $("#fsMoreOriginalBtn");
-    if (fsOrig) fsOrig.addEventListener("click", async (e) => {
-      closeFsMore();
-      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches && navigator.share) {
-        e.preventDefault();
-        const item = currentList()[state.playerIndex]; if (!item) return;
-        try { await navigator.share({ title: displayTitle(item), url: safeUrl(item.canonical_url || item.url) }); } catch {}
-      }
-    });
+    if (fsOrig) fsOrig.addEventListener("click", () => { closeFsMore(); });
     on("#caZoomIn", () => nudgeInstagram("zoom", 1));
     on("#caZoomOut", () => nudgeInstagram("zoom", -1));
     on("#caUp", () => nudgeInstagram("dy", -1));
