@@ -23,6 +23,6 @@ test("thumbnail update writes one item, not the library", () => {
 });
 
 test("health fix survives one endpoint failing", () => {
-  assert.match(appjs, /refresh-pending", \{ method: "POST" \}\)\.catch\(\(\) => null\)/);
+  assert.match(appjs, /repair-missing-thumbnails", \{ method: "POST" \}\)\.catch\(\(\) => null\)/);
   assert.match(appjs, /refresh-facebook-thumbnails", \{ method: "POST", body: \{ force: true \} \}\)\.catch\(\(\) => null\)/);
 });
