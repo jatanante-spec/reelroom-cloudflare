@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const REELROOM_VERSION = "v99";
+  const REELROOM_VERSION = "v100";
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const facebookLoginText = item => item.platform === "facebook" && /^log in to facebook to start sharing and connecting with your friends, family and people you know\.?$/i.test(String(item.post_text || "").trim());
@@ -2630,18 +2630,26 @@
   // v90 auto-sorter: fingerprint each collection from its videos.
   function suggestCollection(item) {
     if (!item) return null;
-    const words = (t) => new Set(String(t || "").toLowerCase().match(/[a-z]{3,}/g) || []);
+    const STOP = new Set("the and for with your you this that from home routine strength".split(" "));
+    const words = (t) => new Set((String(t || "").toLowerCase().match(/[a-z]{3,}/g) || []).filter(w => !STOP.has(w)));
     const mine = words([item.title, item.post_text, (item.tags || []).join(" ")].join(" "));
     const author = String(item.author || item.channel || "").toLowerCase();
-    const scores = {};
+    const scores = {}, sizes = {};
     for (const other of state.items) {
       if (!other.collection || other.id === item.id) continue;
+      sizes[other.collection] = (sizes[other.collection] || 0) + 1;
       let pts = 0;
       const oa = String(other.author || other.channel || "").toLowerCase();
       if (author && oa && author === oa) pts += 50;
       const ow = words([other.title, (other.tags || []).join(" ")].join(" "));
       for (const w of mine) if (ow.has(w)) pts += 3;
       if (pts) scores[other.collection] = (scores[other.collection] || 0) + pts;
+    }
+    // v100: folder-name match + size normalisation
+    for (const name of Object.keys(sizes)) {
+      const nw = words(name);
+      for (const w of nw) if (mine.has(w)) scores[name] = (scores[name] || 0) + 60;
+      if (scores[name]) scores[name] = scores[name] / Math.sqrt(sizes[name]);
     }
     const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
     if (!ranked.length) return null;
@@ -2656,7 +2664,7 @@
     const focusTag = active && active.hasAttribute("data-tag") ? active.dataset.tag : null;
     const sugItem = state.orgSingle ? state.items.find((i) => i.id === state.orgIds[0]) : null;
     const suggestion = sugItem && !sugItem.collection ? suggestCollection(sugItem) : null;
-    if (suggestion && suggestion.pct >= 40 && !state.orgCol) { state.orgCol = suggestion.name; state.orgColTouched = true; }
+    if (suggestion && suggestion.pct >= 55 && !state.orgCol) { state.orgCol = suggestion.name; state.orgColTouched = true; }
     const colWrap = $("#orgColChips"), tagWrap = $("#orgTagChips");
     if (colWrap) {
       // v27: include the draft collection so a newly created name shows as a selected chip.
